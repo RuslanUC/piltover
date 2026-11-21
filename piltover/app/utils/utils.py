@@ -660,6 +660,7 @@ async def extract_url_metadata(url: str) -> UrlMetadataDict:
                 await loop.run_in_executor(url_metadata_executor, parser.feed, chunk)
                 if target.should_stop() or num >= 4:
                     break
+                num += 1
     except RequestError:
         return {}
 
