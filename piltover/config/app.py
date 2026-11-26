@@ -1,7 +1,8 @@
+import ipaddress
 from os import environ
-from typing import Literal
+from typing import Literal, cast
 
-from pydantic import BaseModel, Base64Bytes, Field
+from pydantic import BaseModel, Base64Bytes, Field, computed_field, IPvAnyNetwork, IPvAnyAddress
 from pydantic_settings import BaseSettings, SettingsConfigDict, PydanticBaseSettingsSource, TomlConfigSettingsSource
 
 
@@ -18,6 +19,61 @@ class _Dc(BaseModel):
 class _Gifs(BaseModel):
     provider: Literal["klipy"]
     api_key: str
+
+
+class _UrlPreviews(BaseModel):
+    # TODO: update config/app.toml
+    enabled: bool = False
+    allow_http: bool = False
+    allow_private_ips: bool = False
+    allow_loopback_ips: bool = False
+    enable_allowlist: bool = False
+    allowlist: list[IPvAnyNetwork] = Field(default_factory=list)
+    enable_denylist: bool = False
+    denylist: list[IPvAnyNetwork] = Field(default_factory=list)
+
+    @computed_field
+    @property
+    def _allowlist(self) -> tuple[IPvAnyNetwork, ...]:
+        return (
+            tuple(ipaddress.ip_network(network) for network in self.allowlist)
+            if self.enable_allowlist
+            else ()
+        )
+
+    @computed_field
+    @property
+    def _denylist(self) -> tuple[IPvAnyNetwork, ...]:
+        return (
+            tuple(ipaddress.ip_network(network) for network in self.denylist)
+            if self.enable_denylist
+            else ()
+        )
+
+    @staticmethod
+    def _ip_in_networks(ip: IPvAnyAddress, networks: tuple[IPvAnyNetwork, ...]) -> bool:
+        return any(
+            ip.version == network.version and ip in network
+            for network in networks
+        )
+
+    def is_ip_allowed(self, ip_addr: str | IPvAnyAddress) -> bool:
+        ip = ipaddress.ip_address(ip_addr) if isinstance(ip_addr, str) else ip_addr
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+            ip = cast(ipaddress.IPv4Address, ip.ipv4_mapped)
+
+        if self._ip_in_networks(ip, self._denylist):
+            return False
+
+        if self.enable_allowlist:
+            return self._ip_in_networks(ip, self._allowlist)
+
+        if ip.is_loopback:
+            return self.allow_loopback_ips
+        if ip.is_private:
+            return self.allow_private_ips
+
+        return True
 
 
 class _AppConfig(BaseModel):
@@ -55,7 +111,7 @@ class _AppConfig(BaseModel):
     max_bots_per_user: int = 24
     username_change_protection_seconds: int = 1800
 
-    enable_url_previews: bool = False
+    url_previews: _UrlPreviews = Field(init=False)
 
     gifs: _Gifs | None = None
 

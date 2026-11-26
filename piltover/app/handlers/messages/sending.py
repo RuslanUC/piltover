@@ -171,12 +171,13 @@ async def send_created_messages_internal(
     if peer.user and peer.user.system and peer.user.bot and ctx is not None:
         await ctx.worker.call_internal(ProcessMessageToBuiltinBot(messageref_id=message_ref.id))
 
-    if APP_CONFIG.enable_url_previews \
+    text = cast(str, messages[0].content.message)
+    if APP_CONFIG.url_previews.enabled \
             and not no_webpage \
             and message_ref.content.type is MessageType.REGULAR \
             and message_ref.content.media_id is None \
             and message_ref.content.message \
-            and "https://" in messages[0].content.message:
+            and ("https://" in text or (APP_CONFIG.url_previews.allow_http and "http://" in text)):
         await ctx.worker.call_internal(AddMessageWebpagePreview(message_content_id=message_ref.content_id))
 
     return update

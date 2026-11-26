@@ -1,8 +1,10 @@
 import asyncio
 import bisect
 import ctypes
+import ipaddress
 import os
 import re
+import socket
 from asyncio import get_event_loop, gather, sleep
 from concurrent.futures.thread import ThreadPoolExecutor
 from contextlib import ExitStack
@@ -29,6 +31,7 @@ from piltover.db.models import UserPassword, User, Peer, PrivacyRule, File, Chat
 from piltover.db.models.peer import InputPeers
 from piltover.exceptions import ErrorRpc, Unreachable
 from piltover.storage.base import BaseStorage, StorageType
+from piltover.config.app import APP_CONFIG
 from piltover.tl import MessageEntityHashtag, MessageEntityMention, \
     MessageEntityBotCommand, MessageEntityUrl, MessageEntityEmail, MessageEntityBold, \
     MessageEntityItalic, MessageEntityCode, MessageEntityPre, MessageEntityTextUrl, MessageEntityMentionName, \
@@ -636,9 +639,21 @@ async def get_chat_or_channel_from_peer(
 IP_REGEX = re.compile(r"\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}")
 
 
-async def extract_url_metadata(url: str) -> UrlMetadataDict:
+async def is_url_disallowed(url: str) -> bool:
     parsed = urlparse(url)
-    if parsed.netloc.startswith("[") or IP_REGEX.fullmatch(parsed.netloc.split(":")[0]):
+
+    loop = asyncio.get_running_loop()
+    result = await loop.getaddrinfo(parsed.netloc.split(":")[0], None, family=socket.AF_UNSPEC)
+    addresses_to_check = {addr[4][0] for addr in result}
+    for address in addresses_to_check:
+        if not APP_CONFIG.url_previews.is_ip_allowed(address):
+            return True
+
+    return False
+
+
+async def extract_url_metadata(url: str) -> UrlMetadataDict:
+    if await is_url_disallowed(url):
         return {}
 
     target = WebpageMetaTarget()
@@ -646,6 +661,7 @@ async def extract_url_metadata(url: str) -> UrlMetadataDict:
     loop = asyncio.get_running_loop()
 
     try:
+        # TODO: check redirects for local addresses
         async with (
             AsyncClient(headers={"User-Agent": "PiltoverBot"}, follow_redirects=True, timeout=15) as client,
             client.stream("GET", url) as resp

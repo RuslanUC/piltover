@@ -154,15 +154,17 @@ async def save_default_send_as(request: SaveDefaultSendAs, user_id: int) -> bool
 
 @handler.on_request(GetWebPagePreview, ReqHandlerFlags.DONT_FETCH_USER)
 async def get_webpage_preview(request: GetWebPagePreview) -> WebPagePreview:
-    if not APP_CONFIG.enable_url_previews:
+    if not APP_CONFIG.url_previews.enabled:
         return WebPagePreview(
             media=MessageMediaEmpty(),
             users=[],
         )
 
+    proto_prefixes = ("https://", "http://") if APP_CONFIG.url_previews.allow_http else "https://"
+
     # TODO: ignore text inside entities, support url entity
     for start, end in find_urls(request.message, require_scheme=True):
-        if not request.message.startswith("https://", start, end) or (end - start) > 512:
+        if not request.message.startswith(proto_prefixes, start, end) or (end - start) > 512:
             continue
         url = request.message[start:end]
         break

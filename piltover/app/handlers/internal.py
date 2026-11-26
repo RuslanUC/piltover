@@ -288,7 +288,7 @@ async def _fetch_webpage_metadata(webpage_id: int) -> WebpageMetadata:
 
 @handler.on_request(ExtractUrlMetadata, ReqHandlerFlags.INTERNAL)
 async def extract_url_metadata_handler(request: ExtractUrlMetadata) -> TLObject:
-    if not APP_CONFIG.enable_url_previews:
+    if not APP_CONFIG.url_previews.enabled:
         return TaggedBool(value=True)
 
     webpage = await _fetch_webpage_metadata(request.webpage_id)
@@ -298,8 +298,10 @@ async def extract_url_metadata_handler(request: ExtractUrlMetadata) -> TLObject:
 
 @handler.on_request(AddMessageWebpagePreview, ReqHandlerFlags.INTERNAL)
 async def add_message_webpage_preview(request: AddMessageWebpagePreview) -> TLObject:
-    if not APP_CONFIG.enable_url_previews:
+    if not APP_CONFIG.url_previews.enabled:
         return TaggedBool(value=True)
+
+    proto_prefixes = ("https://", "http://") if APP_CONFIG.url_previews.allow_http else "https://"
 
     async with in_transaction():
         content = await MessageContent.select_for_update().get(id=request.message_content_id)
@@ -307,7 +309,7 @@ async def add_message_webpage_preview(request: AddMessageWebpagePreview) -> TLOb
 
         # TODO: ignore text inside entities, support url entity
         for start, end in find_urls(text, require_scheme=True):
-            if not text.startswith("https://", start, end) or (end - start) > 512:
+            if not text.startswith(proto_prefixes, start, end) or (end - start) > 512:
                 continue
             url = text[start:end]
             break
