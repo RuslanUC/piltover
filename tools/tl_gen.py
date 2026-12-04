@@ -631,7 +631,7 @@ def start():
                     if not ffield.is_optional or ffield.flag_num != field.flag_num:
                         continue
                     empty_condition = "" if ffield.type().lower().startswith("vector") or not ffield.write else " is not None"
-                    serialize_body.append(f"if self.{ffield.name}{empty_condition}: {flag_var} |= (1 << {ffield.flag_bit})")
+                    serialize_body.append(f"if self.{ffield.name}{empty_condition}: {flag_var} |= {bin(1 << ffield.flag_bit)}")
                 serialize_body.append(f"result += Int.write({flag_var})")
 
                 deserialize_body.append(f"{flag_var} = Int.read(stream)")
@@ -671,11 +671,11 @@ def start():
                         serialize_body.append(f"    result += {type_name}.write({write_var_name}{ctx_arg_maybe})")
                     deserialize_body.append(
                         f"{field.name} = {type_name}.read(stream) "
-                        f"if (flags{field.flag_num} & (1 << {field.flag_bit})) == (1 << {field.flag_bit}) else None"
+                        f"if (flags{field.flag_num} & {bin(1 << field.flag_bit)}) == {bin(1 << field.flag_bit)} else None"
                     )
                 elif field.type() == "true":
                     deserialize_body.append(
-                        f"{field.name} = (flags{field.flag_num} & (1 << {field.flag_bit})) == (1 << {field.flag_bit})"
+                        f"{field.name} = (flags{field.flag_num} & {bin(1 << field.flag_bit)}) == {bin(1 << field.flag_bit)}"
                     )
 
                 continue
@@ -1043,7 +1043,7 @@ def start():
                     else:
                         ffield_add_indent = ""
 
-                    serialize_body.append(f"{add_indent}{ffield_add_indent}if {ffield_var_name}{empty_condition}: {flag_var} |= (1 << {ffield.flag_bit})")
+                    serialize_body.append(f"{add_indent}{ffield_add_indent}if {ffield_var_name}{empty_condition}: {flag_var} |= {bin(1 << ffield.flag_bit)}")
                 serialize_body.append(f"{add_indent}result += Int.write({flag_var})")
                 continue
 
