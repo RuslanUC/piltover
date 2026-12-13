@@ -35,7 +35,7 @@ from piltover.tl import MessageEntityHashtag, MessageEntityMention, \
     KeyboardButtonUrl, KeyboardButtonCallback, InputKeyboardButtonUserProfile, KeyboardButtonCopy, \
     KeyboardButtonRequestPhone, KeyboardButtonRequestPoll, InputKeyboardButtonRequestPeer, KeyboardButton, \
     KeyboardButtonUserProfile, KeyboardButtonRow, KeyboardButtonRequestPeer, MessageEntityCustomEmoji, \
-    InputCheckPasswordSRP
+    InputCheckPasswordSRP, InputPeerUser
 from piltover.tl.base import InputCheckPasswordSRP as InputCheckPasswordSRPBase, InputUser as InputUserBase, \
     MessageEntity as TLMessageEntityBase, ReplyMarkup
 from piltover.tl.types.storage import FileJpeg, FileGif, FilePng, FilePdf, FileMp3, FileMov, FileMp4, FileWebp
@@ -348,21 +348,21 @@ async def _validate_message_entities(
         got_users = {user_id}
         users_ids = []
         for input_user, _ in fetch_users:
-            if isinstance(input_user, InputUser):
+            if isinstance(input_user, (InputUser, InputPeerUser)):
                 if not User.check_access_hash(user_id, auth_id, input_user.user_id, input_user.access_hash):
                     continue
                 users_ids.append(input_user.user_id)
             # TODO: InputUserFromMessage
 
         if users_ids:
-            got_users.update(await User.filter(id__in=users_ids, deleted=False).values_list("user_id", flat=True))
+            got_users.update(await User.filter(id__in=users_ids, deleted=False).values_list("id", flat=True))
 
         for input_user, idx in reversed(fetch_users):
             # entity = cast(MessageEntityMentionName, result[idx])
             entity = result[idx]
             if isinstance(input_user, InputUserSelf):
                 entity["user_id"] = user_id
-            elif isinstance(input_user, (InputUser, InputUserFromMessage)):
+            elif isinstance(input_user, (InputUser, InputPeerUser, InputUserFromMessage)):
                 if input_user.user_id in got_users:
                     entity["user_id"] = input_user.user_id
                 else:

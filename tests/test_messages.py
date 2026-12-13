@@ -7,7 +7,7 @@ from time import time
 import pytest
 from PIL import Image
 from fastrand import xorshift128plus_bytes
-from pyrogram.enums import MessageEntityType
+from pyrogram.enums import MessageEntityType, ParseMode
 from pyrogram.errors import NotAcceptable, Forbidden
 from pyrogram.raw.functions.channels import GetMessages as GetMessagesChannel, SetDiscussionGroup
 from pyrogram.raw.functions.messages import GetHistory, DeleteHistory, GetMessages, GetUnreadMentions, ReadMentions, \
@@ -1750,3 +1750,37 @@ async def test_messages_are_marked_as_read_after_sending(client_with_auth: Clien
         offset_date=0, offset_id=0, offset_peer=InputPeerEmpty(), limit=1, hash=0,
     ))
     assert dialogs.dialogs[0].unread_count == 0
+
+
+@pytest.mark.asyncio
+async def test_mention_user_in_chat_via_mention_name(exit_stack: AsyncExitStack) -> None:
+    client1: TestClient = await exit_stack.enter_async_context(TestClient(phone_number="123456789"))
+    client2: TestClient = await exit_stack.enter_async_context(TestClient(phone_number="1234567890"))
+
+    user2 = await client1.resolve_user(client2)
+    user1 = await client2.resolve_user(client1)
+
+    await client2.set_privacy(
+        InputPrivacyKeyChatInvite(),
+        InputPrivacyValueAllowUsers(users=[await client2.resolve_peer(client1.me.id)]),
+    )
+
+    group = await client1.create_group("idk", [user2.id])
+
+    message = await client1.send_message(group.id, "test no mention")
+    assert message
+    assert not message.mentioned
+
+    client1.parse_mode = ParseMode.MARKDOWN
+    client2.parse_mode = ParseMode.MARKDOWN
+
+    message = await client1.send_message(group.id, f"test {client2.me.mention} mention")
+    assert message
+    assert not message.mentioned
+
+    messages = [message2 async for message2 in client2.get_chat_history(group.id)]
+    messages.sort(key=lambda m: m.id)
+    assert messages
+    assert len(messages) == 3
+    assert not messages[1].mentioned
+    assert messages[2].mentioned
