@@ -30,7 +30,8 @@ from piltover.tl import PeerNotifySettings as TLPeerNotifySettings, GlobalPrivac
     UpdatesTooLong, DocumentAttributeFilename, TLObjectVector, InputWallPaperNoFile, InputChannelEmpty, \
     EmojiListNotModified, PrivacyValueDisallowAll, String, EmojiStatusEmpty, EmojiStatus, \
     GlobalPrivacySettings_200, InputFile, InputFileBig, WallPaperSettings, Updates, InputNotifyPeer, InputNotifyUsers, \
-    InputNotifyChats, InputNotifyBroadcasts, UpdateNotifySettings as UpdateUpdateNotifySettings
+    InputNotifyChats, InputNotifyBroadcasts, UpdateNotifySettings as UpdateUpdateNotifySettings, InputWallPaper, \
+    InputWallPaperSlug
 from piltover.tl.base import User as TLUserBase, WallPaper as TLWallPaperBase
 from piltover.tl.base.account import ResetPasswordResult
 from piltover.tl.functions.account import UpdateStatus, UpdateProfile, GetNotifySettings, GetDefaultEmojiStatuses, \
@@ -789,13 +790,36 @@ async def get_multi_wallpapers(request: GetMultiWallPapers, user_id: int) -> TLO
     if not request.wallpapers:
         return cast(TLObjectVector[TLWallPaperBase], TLObjectVector())
 
-    user = await User.get(id=user_id).only("id")
+    auth_id = cast(int, request_ctx.get().auth_id)
+
+    wallpaper_ids = []
+    wallpaper_no_file_ids = []
+    slugs = []
+    for wp in request.wallpapers:
+        if isinstance(wp, InputWallPaper):
+            if not Wallpaper.check_access_hash(user_id, auth_id, wp.id, wp.access_hash):
+                raise ErrorRpc(error_code=400, error_message="WALLPAPER_INVALID")
+            wallpaper_ids.append(wp.id)
+        elif isinstance(wp, InputWallPaperNoFile):
+            wallpaper_no_file_ids.append(wp.id)
+        elif isinstance(wp, InputWallPaperSlug):
+            slugs.append(wp.slug)
+        else:
+            raise Unreachable
+
+    if not wallpaper_ids and not wallpaper_no_file_ids and not slugs:
+        return cast(TLObjectVector[TLWallPaperBase], TLObjectVector())
 
     query = Q()
-    for wp in request.wallpapers:
-        if (q := Wallpaper.from_input_q(wp, user)) is None:
-            raise ErrorRpc(error_code=400, error_message="WALLPAPER_INVALID")
-        query &= q
+
+    if wallpaper_ids:
+        query |= Q(id__in=wallpaper_ids)
+
+    if wallpaper_no_file_ids:
+        query |= Q(id__in=wallpaper_no_file_ids, document_id=None)
+
+    if slugs:
+        query |= Q(slug__in=slugs)
 
     return TLObjectVector([
         wallpaper.to_tl()
