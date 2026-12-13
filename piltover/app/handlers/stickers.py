@@ -558,7 +558,7 @@ async def _make_covered_list(user_id: int, sets: list[Stickerset]) -> list[Stick
 @handler.on_request(GetMyStickers, ReqHandlerFlags.BOT_NOT_ALLOWED | ReqHandlerFlags.DONT_FETCH_USER)
 async def get_my_stickers(request: GetMyStickers, user_id: int) -> MyStickers:
     limit = max(1, min(50, request.limit))
-    id_filter = Q(set__lt=request.offset_id) if request.offset_id else Q()
+    id_filter = Q(id__lt=request.offset_id) if request.offset_id else Q()
     stickersets = await Stickerset.filter(
         id_filter, owner_id=user_id,
     ).order_by("-id").limit(limit).select_related("thumb", "thumb__file")
