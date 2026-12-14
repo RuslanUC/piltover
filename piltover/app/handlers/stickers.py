@@ -358,6 +358,7 @@ async def _make_stickerset_thumb_from_file(file: File) -> File:
         height=file.height,
         duration=file.duration,
         nosound=file.nosound,
+        photo_sizes=file.photo_sizes,
     )
 
 

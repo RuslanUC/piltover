@@ -2,18 +2,22 @@ import hashlib
 import math
 import os
 from collections.abc import AsyncGenerator
+from typing import cast
 
 import pytest
-from pyrogram.errors import FilePartSizeChanged, FilePartInvalid
+from pyrogram.errors import FilePartSizeChanged, FilePartInvalid, LocationInvalid
 from pyrogram.raw.functions.messages import UploadMedia
+from pyrogram.raw.functions.stickers import CreateStickerSet
 from pyrogram.raw.functions.upload import SaveBigFilePart, GetFile, SaveFilePart
-from pyrogram.raw.types import InputPeerSelf, InputMediaUploadedDocument, InputFileBig, MessageMediaDocument, Document, \
-    InputDocumentFileLocation, InputFile
+from pyrogram.raw.types import InputPeerSelf, InputMediaUploadedDocument, InputFileBig, MessageMediaDocument, \
+    Document, InputDocumentFileLocation, InputFile, InputStickerSetID, InputStickerSetThumb, InputUserSelf, StickerSet
 from pyrogram.raw.types.upload import File
+from pyrogram.raw.types.messages import StickerSet as MessagesStickerSet
 
 from piltover.config import APP_CONFIG
 from tests.client import TestClient
 from tests.conftest import ClientFactory
+from tests.test_stickers import _make_input_stickerset_item, PHOTO_COLOR
 
 
 @pytest.mark.parametrize(
@@ -392,6 +396,67 @@ async def test_save_file_part_reupload_only_part(client_with_auth: ClientFactory
 
     await client.invoke(SaveFilePart(file_id=file_id, file_part=0, bytes=part))
     await client.invoke(SaveFilePart(file_id=file_id, file_part=0, bytes=part))
+
+
+async def _create_stickerset(client: TestClient, short_name: str, with_thumb: bool) -> tuple[StickerSet, Document]:
+    sticker = await _make_input_stickerset_item(client, client.make_image(512, PHOTO_COLOR, "sticker.png"), "👍")
+    thumb = None
+    if with_thumb:
+        thumb = await _make_input_stickerset_item(client, client.make_image(512, PHOTO_COLOR, "thumb.png"), "👍")
+
+    result = await client.invoke(CreateStickerSet(
+        user_id=InputUserSelf(),
+        title="Test stickerset",
+        short_name=short_name,
+        stickers=[sticker],
+        thumb=thumb.document if thumb is not None else None,
+    ))
+
+    assert isinstance(result, MessagesStickerSet)
+    return cast(StickerSet, result.set), sticker.document
+
+
+@pytest.mark.asyncio
+async def test_get_file_stickerset_thumb_other_file(client_with_auth: ClientFactory) -> None:
+    client = await client_with_auth(run=True)
+    stickerset, sticker_document = await _create_stickerset(client, "test_stickerset_no_thumb", False)
+
+    with pytest.raises(LocationInvalid):
+        await client.invoke(GetFile(
+            location=InputStickerSetThumb(
+                stickerset=InputStickerSetID(id=stickerset.id, access_hash=stickerset.access_hash),
+                thumb_version=sticker_document.id,
+            ),
+            offset=0,
+            limit=4096,
+            precise=False,
+        ))
+
+
+@pytest.mark.asyncio
+async def test_get_file_stickerset_thumb(client_with_auth: ClientFactory) -> None:
+    client = await client_with_auth(run=True)
+    stickerset, sticker_document = await _create_stickerset(client, "test_stickerset_thumb", True)
+    input_set = InputStickerSetID(id=stickerset.id, access_hash=stickerset.access_hash)
+
+    assert stickerset.thumb_version is not None
+
+    result = await client.invoke(GetFile(
+        location=InputStickerSetThumb(stickerset=input_set, thumb_version=stickerset.thumb_version),
+        offset=0,
+        limit=4096,
+        precise=False,
+    ))
+    assert isinstance(result, File)
+    assert result.bytes
+
+    with pytest.raises(LocationInvalid):
+        await client.invoke(GetFile(
+            location=InputStickerSetThumb(stickerset=input_set, thumb_version=sticker_document.id),
+            offset=0,
+            limit=4096,
+            precise=False,
+        ))
 
 
 # TODO: add tests for streaming uploads
