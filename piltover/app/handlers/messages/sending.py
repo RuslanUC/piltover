@@ -935,6 +935,7 @@ async def _process_media(user: User, media: TLInputMediaBase) -> MessageMedia:
         for answer in media.poll.answers:
             if answer.option in answers:
                 raise ErrorRpc(error_code=400, error_message="POLL_OPTION_DUPLICATE")
+            answers.add(answer.option)
             # TODO: support poll answers entities
             if isinstance(answer.text, TextWithEntities):
                 answer_text = answer.text.text

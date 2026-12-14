@@ -8,16 +8,16 @@ import pytest
 from PIL import Image
 from fastrand import xorshift128plus_bytes
 from pyrogram.enums import MessageEntityType, ParseMode
-from pyrogram.errors import NotAcceptable, Forbidden
+from pyrogram.errors import NotAcceptable, Forbidden, BadRequest
 from pyrogram.raw.functions.channels import GetMessages as GetMessagesChannel, SetDiscussionGroup
 from pyrogram.raw.functions.messages import GetHistory, DeleteHistory, GetMessages, GetUnreadMentions, ReadMentions, \
     GetSearchResultsCalendar, EditMessage, DeleteScheduledMessages, SetHistoryTTL, SaveDraft, GetMessagesViews, \
-    SendMessage, ForwardMessages, GetDialogs, ReadHistory
+    SendMessage, ForwardMessages, GetDialogs, ReadHistory, SendMedia
 from pyrogram.raw.types import InputPeerSelf, InputMessageID, InputMessageReplyTo, InputChannel, \
     InputMessagesFilterPhotoVideo, UpdateNewMessage, UpdateDeleteScheduledMessages, UpdateDeleteMessages, \
     UpdateNewChannelMessage, UpdateEditChannelMessage, UpdateDraftMessage, DraftMessage, DraftMessageEmpty, Updates, \
     UpdateMessageID, MessageMediaPoll, UpdatePinnedMessages, MessageService, MessageActionPinMessage, InputPeerEmpty, \
-    PeerUser, Dialog
+    PeerUser, Dialog, InputMediaPoll, Poll, PollAnswer
 from pyrogram.raw.types.messages import Messages, AffectedHistory, SearchResultsCalendar, DialogsSlice
 from pyrogram.types import InputMediaDocument, ChatPermissions
 from tortoise.expressions import F, Subquery
@@ -1784,3 +1784,61 @@ async def test_mention_user_in_chat_via_mention_name(exit_stack: AsyncExitStack)
     assert len(messages) == 3
     assert not messages[1].mentioned
     assert messages[2].mentioned
+
+
+def _make_quiz_poll(options: list[bytes], correct_answers: list[bytes] | None) -> InputMediaPoll:
+    return InputMediaPoll(
+        poll=Poll(
+            id=1,
+            quiz=True,
+            question="test quiz",
+            answers=[PollAnswer(text=f"answer {i}", option=option) for i, option in enumerate(options)],
+        ),
+        correct_answers=correct_answers,
+    )
+
+
+@pytest.mark.asyncio
+async def test_message_quiz_poll(client_with_auth: ClientFactory) -> None:
+    client = await client_with_auth(run=True)
+
+    updates = await client.invoke(SendMedia(
+        peer=InputPeerSelf(),
+        media=_make_quiz_poll([b"\x00", b"\x01", b"\x02"], [b"\x01"]),
+        message="",
+        random_id=1,
+    ))
+    assert isinstance(updates, Updates)
+
+    update = await client.expect_update(UpdateNewMessage)
+    poll_raw = update.message.media
+    assert isinstance(poll_raw, MessageMediaPoll)
+    assert poll_raw.poll.quiz
+    assert [answer.option for answer in poll_raw.poll.answers] == [b"\x00", b"\x01", b"\x02"]
+    assert poll_raw.results.total_voters == 0
+
+
+@pytest.mark.asyncio
+async def test_message_quiz_poll_invalid_correct_answer(client_with_auth: ClientFactory) -> None:
+    client = await client_with_auth(run=True)
+
+    with pytest.raises(BadRequest, match="QUIZ_CORRECT_ANSWER_INVALID"):
+        await client.invoke(SendMedia(
+            peer=InputPeerSelf(),
+            media=_make_quiz_poll([b"\x00", b"\x01"], [b"\x02"]),
+            message="",
+            random_id=1,
+        ))
+
+
+@pytest.mark.asyncio
+async def test_message_poll_duplicate_option(client_with_auth: ClientFactory) -> None:
+    client = await client_with_auth(run=True)
+
+    with pytest.raises(BadRequest, match="POLL_OPTION_DUPLICATE"):
+        await client.invoke(SendMedia(
+            peer=InputPeerSelf(),
+            media=_make_quiz_poll([b"\x00", b"\x00"], [b"\x00"]),
+            message="",
+            random_id=1,
+        ))
