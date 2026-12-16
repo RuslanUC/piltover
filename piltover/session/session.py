@@ -213,7 +213,7 @@ class Session:
         self.salt_now.valid_at = now
 
         self.salt_prev.salt = self.make_salt(salt_key, now - 1)
-        self.salt_now.valid_at = now - 1
+        self.salt_prev.valid_at = now - 1
 
     async def fetch_layer(self) -> None:
         if self.auth_data.perm_auth_key_id is None:
