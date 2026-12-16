@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import zlib
 from collections.abc import Iterable
-from gzip import decompress
 from io import BytesIO
-from typing import TypeVar, Generic, TYPE_CHECKING
+from typing import TypeVar, TYPE_CHECKING
 
+from piltover.exceptions import InvalidConstructorException
 from . import TLObject, Int, Long, Bytes
 from .serialization_utils import SerializationUtils
 from .serialization_context import SerializationContext, EMPTY_SERIALIZATION_CONTEXT
@@ -15,6 +16,8 @@ if TYPE_CHECKING:
 
 
 T = TypeVar("T", bound=TLObject)
+# 1MB, same as mtproto.BaseTransport.max_packet_size
+MAX_PACKED_MESSAGE_SIZE = 1024 * 1024
 
 
 class Message[T: TLObject](TLObject):
@@ -117,9 +120,20 @@ class GzipPacked(TLObject):
     @classmethod
     def deserialize(cls, stream: BytesIO) -> TLObject:
         packed_data = Bytes.read(stream)
-        decompressed_stream = BytesIO(decompress(packed_data))
+        decompressor = zlib.decompressobj(16 + zlib.MAX_WBITS)
 
-        return TLObject.read(decompressed_stream)
+        try:
+            decompressed = decompressor.decompress(packed_data, MAX_PACKED_MESSAGE_SIZE + 1)
+        except zlib.error as e:
+            raise InvalidConstructorException(cls.__tl_id__) from e
+
+        if decompressor.unconsumed_tail \
+                or decompressor.unused_data \
+                or not decompressor.eof \
+                or len(decompressed) > MAX_PACKED_MESSAGE_SIZE:
+            raise InvalidConstructorException(cls.__tl_id__)
+
+        return TLObject.read(BytesIO(decompressed))
 
     def serialize(self, ctx: SerializationContext = EMPTY_SERIALIZATION_CONTEXT) -> bytes:
         return Bytes.write(self.packed_data)

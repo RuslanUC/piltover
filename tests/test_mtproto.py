@@ -1,13 +1,19 @@
+import gzip
+from io import BytesIO
 from time import time
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from pyrogram.errors import BadRequest
-from pyrogram.raw.core import TLObject, FutureSalts
-from pyrogram.raw.functions import GetFutureSalts
+from pyrogram.raw.core import TLObject, FutureSalts, GzipPacked as PyroGzipPacked
+from pyrogram.raw.types import MsgsAck as PyroMsgsAck
+from pyrogram.raw.functions import GetFutureSalts, Ping
 from pyrogram.session import Auth
 
+from piltover.tl import MsgsAck, GzipPacked, Bytes
+from piltover.tl.core_types import MAX_PACKED_MESSAGE_SIZE
+from piltover.exceptions import InvalidConstructorException
 from tests.client import TestClient
 from tests.conftest import ClientFactory
 
@@ -79,3 +85,38 @@ async def test_get_future_salts_upper_limit() -> None:
         salts = await client.invoke(GetFutureSalts(num=65))
         assert isinstance(salts, FutureSalts)
         assert len(salts.salts) == 64
+
+
+def _packed_stream(data: bytes) -> BytesIO:
+    return BytesIO(Bytes(data))
+
+
+@pytest.mark.parametrize(
+    "packed",
+    [
+        gzip.compress(b"\x00" * (MAX_PACKED_MESSAGE_SIZE + 1)),
+        gzip.compress(b"\x00" * (MAX_PACKED_MESSAGE_SIZE * 16)),
+        b"\x00" * 32,
+        gzip.compress(MsgsAck(msg_ids=[1]).write())[:-4],
+        gzip.compress(MsgsAck(msg_ids=[1]).write()) + b"leftover",
+    ],
+    ids=("over limit", "gzip bomb", "not gzip", "truncated", "leftover data"),
+)
+def test_gzip_packed_rejects_bad_data(packed: bytes) -> None:
+    with pytest.raises(InvalidConstructorException) as exc_info:
+        GzipPacked.deserialize(_packed_stream(packed))
+
+    assert exc_info.value.constructor == GzipPacked.tlid()
+
+
+@pytest.mark.asyncio
+async def test_gzip_bomb_does_not_kill_connection(client_with_auth: ClientFactory) -> None:
+    client = await client_with_auth(run=True)
+
+    bomb = PyroMsgsAck(msg_ids=[0] * (MAX_PACKED_MESSAGE_SIZE // 8 + 2))
+
+    with pytest.raises(BadRequest, match=f"INPUT_METHOD_INVALID_{GzipPacked.tlid()}_"):
+        await client.invoke(PyroGzipPacked(packed_data=bomb))
+
+    pong = await client.invoke(Ping(ping_id=12345))
+    assert pong.ping_id == 12345
