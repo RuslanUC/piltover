@@ -4,11 +4,15 @@ from typing import cast
 
 import pytest
 from PIL import Image
-from pyrogram.errors import PeerIdInvalid, ChatAdminRequired, Forbidden, UsersTooMuch, BadRequest, RPCError
+from pyrogram.errors import PeerIdInvalid, ChatAdminRequired, Forbidden, UsersTooMuch, RPCError
 from pyrogram.raw.functions.messages import EditChatAdmin, GetDialogs, MigrateChat
+from pyrogram.raw.functions.updates import GetDifference
 from pyrogram.raw.types import UpdateUserName, UpdateNewMessage, MessageService, MessageActionChatMigrateTo, \
-    UpdateNewChannelMessage, InputPrivacyKeyChatInvite, InputPrivacyValueAllowUsers, InputPrivacyValueAllowAll
+    UpdateNewChannelMessage, InputPrivacyKeyChatInvite, InputPrivacyValueAllowUsers, InputPrivacyValueAllowAll, \
+    UpdateChatDefaultBannedRights, ChatBannedRights as RawChatBannedRights
 from pyrogram.raw.types.messages import Dialogs
+from pyrogram.raw.types.updates import Difference
+from pyrogram.types import ChatPermissions
 from pyrogram.utils import get_channel_id
 
 from piltover.config import APP_CONFIG
@@ -378,3 +382,41 @@ async def test_set_new_chat_creator_when_creator_left(client_with_auth: ClientFa
 
     group2 = await client2.get_chat(group.id)
     assert group2.is_creator
+
+
+@pytest.mark.asyncio
+async def test_edit_chat_default_banned_rights_in_difference(client_with_auth: ClientFactory) -> None:
+    client: TestClient = await client_with_auth(run=True)
+    group = await client.create_group("idk", [])
+
+    difference = await client.invoke(GetDifference(pts=0, date=0, qts=0))
+    assert isinstance(difference, Difference)
+    state_pts = difference.state.pts
+    assert not any(isinstance(update, UpdateChatDefaultBannedRights) for update in difference.other_updates)
+
+    async with client.expect_updates_m(UpdateChatDefaultBannedRights):
+        await client.set_chat_permissions(group.id, ChatPermissions(can_send_messages=False))
+
+    difference = await client.invoke(GetDifference(pts=state_pts, date=0, qts=0))
+    assert isinstance(difference, Difference)
+    banned_rights_updates = [
+        update for update in difference.other_updates if isinstance(update, UpdateChatDefaultBannedRights)
+    ]
+    assert len(banned_rights_updates) == 1
+    update = banned_rights_updates[0]
+    assert update.peer.chat_id == abs(group.id)
+    assert update.default_banned_rights.write() == RawChatBannedRights(
+        until_date=0,
+        send_messages=True,
+        send_media=True,
+        send_stickers=True,
+        send_gifs=True,
+        send_games=True,
+        send_inline=True,
+        embed_links=True,
+        send_polls=True,
+        change_info=True,
+        invite_users=True,
+        pin_messages=True,
+    ).write()
+    assert difference.state.pts > state_pts

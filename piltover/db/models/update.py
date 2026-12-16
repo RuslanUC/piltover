@@ -21,7 +21,8 @@ from piltover.tl.types import UpdateDeleteMessages, UpdatePinnedDialogs, UpdateD
     UpdateDeleteScheduledMessages, UpdatePeerHistoryTTL, UpdateBotCallbackQuery, UpdateUserPhone, UpdateNotifySettings, \
     UpdateSavedGifs, UpdateBotInlineQuery, UpdateRecentStickers, UpdateFavedStickers, UpdateSavedDialogPinned, \
     UpdatePinnedSavedDialogs, UpdatePrivacy, UpdateMessageID, UpdatePhoneCall, UpdateChannelAvailableMessages, \
-    UpdateReadChannelOutbox, EmojiStatus, EmojiStatusEmpty, UpdateUserEmojiStatus
+    UpdateReadChannelOutbox, EmojiStatus, EmojiStatusEmpty, UpdateUserEmojiStatus, UpdateChatDefaultBannedRights, \
+    PeerChat
 from piltover.utils.users_chats_channels import UsersChatsChannels
 
 UpdateTypes = UpdateDeleteMessages | UpdateEditMessage | UpdateReadHistoryInbox | UpdateDialogPinned \
@@ -35,7 +36,7 @@ UpdateTypes = UpdateDeleteMessages | UpdateEditMessage | UpdateReadHistoryInbox 
               | UpdateNotifySettings | UpdateSavedGifs | UpdateBotInlineQuery | UpdateRecentStickers \
               | UpdateFavedStickers | UpdateSavedDialogPinned | UpdatePinnedSavedDialogs | UpdatePrivacy \
               | UpdateMessageID | UpdatePhoneCall | UpdateChannelAvailableMessages | UpdateReadChannelOutbox \
-              | UpdateUserEmojiStatus
+              | UpdateUserEmojiStatus | UpdateChatDefaultBannedRights
 
 
 class Update(Model):
@@ -644,6 +645,21 @@ class Update(Model):
                 return UpdateUserEmojiStatus(
                     user_id=user_id,
                     emoji_status=status,
+                )
+
+            case UpdateType.UPDATE_CHAT_BANNED_RIGHTS:
+                chat = await models.Chat.get_or_none(id=self.related_id, deleted=False).only(
+                    "id", "deleted", "version", "banned_rights"
+                )
+                if chat is None or chat.deleted:
+                    return None
+
+                ucc.add_chat(chat.id)
+
+                return UpdateChatDefaultBannedRights(
+                    peer=PeerChat(chat_id=chat.make_id()),
+                    default_banned_rights=chat.banned_rights.to_tl(),
+                    version=chat.version,
                 )
 
         return None
