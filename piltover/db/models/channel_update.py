@@ -32,6 +32,11 @@ class ChannelUpdate(Model):
     # TODO: remove "message__peer__channel"?
     MESSAGE_PREFETCH_MAYBECACHED = ("message__peer", "message__content", "message__peer__channel")
 
+    class Meta:
+        indexes = (
+            ("channel_id", "pts",),
+        )
+
     async def to_tl(
             self, ucc: UsersChatsChannels, edited_messages: dict[int, TLMessageBase],
     ) -> UpdateTypes | None:
