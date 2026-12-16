@@ -179,7 +179,7 @@ class Update(Model):
 
                 return UpdateChatParticipants(
                     participants=ChatParticipants(
-                        chat_id=chat.id,
+                        chat_id=chat.make_id(),
                         participants=participants,
                         version=1,
                     ),
@@ -225,7 +225,7 @@ class Update(Model):
 
             case UpdateType.UPDATE_CHAT:
                 ucc.add_chat(self.related_id)
-                return UpdateChat(chat_id=self.related_id)
+                return UpdateChat(chat_id=models.Chat.make_id_from(self.related_id))
 
             case UpdateType.UPDATE_DIALOG_UNREAD_MARK:
                 if self.peer is None or self.dialog is None or not self.dialog.visible:
@@ -248,7 +248,7 @@ class Update(Model):
 
                 if self.peer.type is PeerType.CHANNEL:
                     return UpdateReadChannelInbox(
-                        channel_id=self.peer.channel_id,
+                        channel_id=models.Channel.make_id_from(self.peer.channel_id),
                         max_id=self.additional_data[0],
                         still_unread_count=self.additional_data[1],
                         pts=self.pts,
@@ -268,7 +268,7 @@ class Update(Model):
 
                 ucc.add_channel(self.related_id)
                 return UpdateReadChannelInbox(
-                    channel_id=self.related_id,
+                    channel_id=models.Channel.make_id_from(self.related_id),
                     max_id=self.additional_data[0],
                     still_unread_count=self.additional_data[1],
                     pts=self.pts,
@@ -295,7 +295,7 @@ class Update(Model):
 
                 ucc.add_channel(self.related_id)
                 return UpdateReadChannelOutbox(
-                    channel_id=self.related_id,
+                    channel_id=models.Channel.make_id_from(self.related_id),
                     max_id=self.additional_data[0],
                 )
 
@@ -318,7 +318,7 @@ class Update(Model):
             case UpdateType.UPDATE_CHANNEL:
                 ucc.add_channel(self.related_id)
                 return UpdateChannel(
-                    channel_id=self.related_id,
+                    channel_id=models.Channel.make_id_from(self.related_id),
                 )
 
             case UpdateType.UPDATE_POLL:
