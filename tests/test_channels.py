@@ -1,6 +1,7 @@
 from contextlib import AsyncExitStack
 from datetime import datetime, UTC, timedelta
 from io import BytesIO
+from os import urandom
 from typing import cast
 from unittest.mock import patch
 
@@ -12,9 +13,11 @@ from pyrogram.errors import UsernameOccupied, PasswordMissing, PasswordHashInval
     ChatTitleEmpty, ChatAboutTooLong, RightForbidden, UsersTooMuch
 from pyrogram.raw.functions.account import GetPassword
 from pyrogram.raw.functions.channels import EditCreator, DeleteHistory, CheckUsername
+from pyrogram.raw.functions.messages import SendMessage, ForwardMessages
 from pyrogram.raw.functions.updates import GetChannelDifference
 from pyrogram.raw.types import UpdateChannel, UpdateUserName, UpdateNewChannelMessage, InputUser, \
-    InputPrivacyKeyChatInvite, InputPrivacyValueAllowUsers, InputPeerChannel, ChannelMessagesFilterEmpty, MessageService
+    InputPrivacyKeyChatInvite, InputPrivacyValueAllowUsers, InputPeerChannel, ChannelMessagesFilterEmpty, \
+    MessageService, Updates, UpdateMessageID
 from pyrogram.raw.types.updates import ChannelDifference, ChannelDifferenceEmpty
 from pyrogram.types import ChatMember, ChatPrivileges
 from pyrogram.utils import compute_password_check
@@ -960,6 +963,43 @@ async def test_search_channel_participants(channel_with_clients: ChannelWithClie
 
     not_matching = [participant async for participant in client1.get_chat_members(channel.id, query="no_such_user")]
     assert not_matching == []
+
+
+@pytest.mark.asyncio
+async def test_forward_messages_all_random_ids_duplicate_in_channel(
+        channel_with_clients: ChannelWithClientsFactory,
+) -> None:
+    channel, (client,) = await channel_with_clients(1, clients_run=True, resolve_channel=True)
+    to_peer = await client.resolve_peer(channel.id)
+
+    random_id = int.from_bytes(urandom(4), "little", signed=False)
+
+    updates = await client.invoke(SendMessage(
+        peer=to_peer,
+        message="test 123456",
+        random_id=random_id,
+    ))
+    assert isinstance(updates, Updates)
+    assert isinstance(updates.updates[0], UpdateMessageID)
+    new_message_update = updates.updates[1]
+    assert isinstance(new_message_update, UpdateNewChannelMessage)
+    message_id = new_message_update.message.id
+
+    fwd_updates = await client.invoke(ForwardMessages(
+        from_peer=to_peer,
+        id=[message_id],
+        random_id=[random_id],
+        to_peer=to_peer,
+    ))
+    assert isinstance(fwd_updates, Updates)
+    assert isinstance(fwd_updates.updates[0], UpdateMessageID)
+    assert fwd_updates.updates[0].id == message_id
+    assert isinstance(fwd_updates.updates[1], UpdateNewChannelMessage)
+    assert fwd_updates.updates[1].pts_count == 0
+    assert fwd_updates.updates[1].message.id == message_id
+
+    messages_count = await client.get_chat_history_count(channel.id)
+    assert messages_count == 1
 
 
 # TODO: add tests for restricting chat members (including restricting before join)

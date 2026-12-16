@@ -309,6 +309,7 @@ async def send_messages_channel(
 ) -> Updates:
     update_pts = []
     updates_to_create = []
+    new_pts = None
 
     if messages:
         async with in_transaction():
@@ -361,6 +362,9 @@ async def send_messages_channel(
 
     if prepend_existing and prepend_user_id:
         messages_to_add = await MessageRef.to_tl_bulk_maybecached(prepend_existing, prepend_user_id)
+
+        if new_pts is None:
+            new_pts = await channel.add_pts(0)
 
         ucc = UsersChatsChannels()
         for message_tl in messages_to_add:
