@@ -211,7 +211,7 @@ async def _get_sticker_files(
             files_q |= Q(
                 id=input_doc.id,
                 constant_access_hash=input_doc.access_hash,
-                constant_file_ref=UUID(bytes=input_doc.file_reference),
+                constant_file_ref=UUID(bytes=input_doc.file_reference[12:]),
             )
         else:
             if not File.check_access_hash(user_id, auth_id, input_doc.id, input_doc.access_hash):

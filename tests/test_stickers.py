@@ -2,6 +2,7 @@ import os
 from contextlib import AsyncExitStack
 from io import BytesIO
 from typing import cast
+from uuid import UUID
 
 import pytest
 from PIL import Image
@@ -17,7 +18,8 @@ from pyrogram.raw.types import InputStickerSetItem, InputPeerSelf, InputMediaUpl
     InputStickerSetShortName
 from pyrogram.raw.types.messages import StickerSet as MessagesStickerSet
 
-from piltover.db.models import User, Bot
+from piltover.db.models import Bot, File
+from piltover.tl import Long
 from tests.client import TestClient
 from tests.conftest import ClientFactory
 from tests.test_bots import _create_bots
@@ -75,15 +77,10 @@ async def _make_input_stickerset_item(client: TestClient, file: BytesIO, emoji: 
 
 
 @pytest.mark.asyncio
-async def test_create_stickerset(exit_stack: AsyncExitStack) -> None:
-    await exit_stack.enter_async_context(client := TestClient(phone_number="123456789"))
+async def test_create_stickerset(client_with_auth: ClientFactory) -> None:
+    client = await client_with_auth(run=True)
 
-    sticker = Image.new(mode="RGB", size=(512, 512), color=PHOTO_COLOR)
-    sticker_file = BytesIO()
-    setattr(sticker_file, "name", "sticker.png")
-    sticker.save(sticker_file, format="PNG")
-
-    sticker = await _make_input_stickerset_item(client, sticker_file, "👍")
+    sticker = await _make_input_stickerset_item(client, client.make_image(512, PHOTO_COLOR, "sticker.png"), "👍")
     stickerset: MessagesStickerSet = await client.invoke(CreateStickerSet(
         user_id=InputUserSelf(),
         title="Test stickerset",
@@ -448,3 +445,30 @@ async def test_create_stickerset_managed_by_the_bot_no_bot_username_suffix(
             short_name=short_name,
             stickers=[sticker],
         ))
+
+
+@pytest.mark.asyncio
+async def test_create_stickerset_with_constant_file_ref(client_with_auth: ClientFactory) -> None:
+    client = await client_with_auth(run=True)
+
+    sticker = await _make_input_stickerset_item(client, client.make_image(512, PHOTO_COLOR, "sticker.png"), "👍")
+
+    file = await File.get(id=sticker.document.id)
+    file.constant_access_hash = sticker.document.access_hash
+    file.constant_file_ref = UUID(bytes=xorshift128plus_bytes(16))
+    await file.save(update_fields=["constant_access_hash", "constant_file_ref"])
+
+    constant_file_ref = (
+            File.CONST_FILE_REF_ID_BYTES + Long.write(file.id) + cast(UUID, file.constant_file_ref).bytes
+    )
+    assert len(constant_file_ref) == 28
+    sticker.document.file_reference = constant_file_ref
+
+    stickerset: MessagesStickerSet = await client.invoke(CreateStickerSet(
+        user_id=InputUserSelf(),
+        title="Test stickerset",
+        short_name="test_stickerset_idk",
+        stickers=[sticker],
+    ))
+    assert isinstance(stickerset, MessagesStickerSet)
+    assert len(stickerset.documents) == 1
