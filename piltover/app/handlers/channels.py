@@ -827,6 +827,7 @@ async def get_participants(request: GetParticipants, user_id: int) -> ChannelPar
             query = query.filter(Q(
                 user__first_name__icontains=filt.q,
                 user__username__username__icontains=filt.q,
+                join_type=Q.OR,
             ))
         query = query.order_by("user_id")
 

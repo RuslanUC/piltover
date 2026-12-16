@@ -941,4 +941,25 @@ async def test_channel_get_difference_after_leave(channel_with_clients: ChannelW
         ))
 
 
+@pytest.mark.asyncio
+async def test_search_channel_participants(channel_with_clients: ChannelWithClientsFactory) -> None:
+    channel, (client1, client2,) = await channel_with_clients(2, clients_run=True, resolve_channel=True)
+
+    await client2.update_profile(first_name="searchable_name")
+    await client2.set_username("searchable_username")
+
+    by_first_name = [
+        participant async for participant in client1.get_chat_members(channel.id, query="searchable_name")
+    ]
+    assert [participant.user.id for participant in by_first_name] == [client2.me.id]
+
+    by_username = [
+        participant async for participant in client1.get_chat_members(channel.id, query="searchable_username")
+    ]
+    assert [participant.user.id for participant in by_username] == [client2.me.id]
+
+    not_matching = [participant async for participant in client1.get_chat_members(channel.id, query="no_such_user")]
+    assert not_matching == []
+
+
 # TODO: add tests for restricting chat members (including restricting before join)
