@@ -446,14 +446,16 @@ async def create_sticker_set(request: CreateStickerSet, user_id: int) -> Message
     return await stickerset.to_tl_messages(user_id)
 
 
-async def _get_sticker_with_set(sticker: InputDocument | InputDocumentEmpty, user_id: int) -> tuple[File, Stickerset]:
+async def _get_sticker_with_set(
+        sticker: InputDocument | InputDocumentEmpty, user_id: int, select_related: tuple[str, ...] = (),
+) -> tuple[File, Stickerset]:
     if not isinstance(sticker, InputDocument):
         raise ErrorRpc(error_code=400, error_message="STICKER_INVALID")
 
     file = await File.from_input(
         user_id, sticker.id, sticker.access_hash, sticker.file_reference, FileType.DOCUMENT_STICKER,
         add_query=Q(stickerset__owner_id=user_id, stickerset__managed_by_bot_id=user_id, join_type=Q.OR),
-        select_related=("stickerset",),
+        select_related=("stickerset", *select_related),
     )
 
     if file is None:
@@ -464,12 +466,14 @@ async def _get_sticker_with_set(sticker: InputDocument | InputDocumentEmpty, use
 
 @handler.on_request(ChangeStickerPosition, ReqHandlerFlags.DONT_FETCH_USER)
 async def change_sticker_position(request: ChangeStickerPosition, user_id: int) -> MessagesStickerSet:
-    file, stickerset = await _get_sticker_with_set(request.sticker, user_id)
+    file, stickerset = await _get_sticker_with_set(
+        request.sticker, user_id, select_related=("stickerset__thumb", "stickerset__thumb__file"),
+    )
 
     min_pos = 0
     max_pos = await stickerset.documents_query().count() - 1
     new_pos = max(min_pos, min(max_pos, request.position))
-    old_pos = request.position
+    old_pos = cast(int, file.sticker_pos)
 
     if old_pos == new_pos:
         return await stickerset.to_tl_messages(user_id)

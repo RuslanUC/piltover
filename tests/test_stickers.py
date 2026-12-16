@@ -9,8 +9,8 @@ from PIL import Image
 from fastrand import xorshift128plus_bytes
 from pyrogram.errors import StickerPngDimensions, StickerPngNopng, StickerFileInvalid
 from pyrogram.file_id import FileId, FileType
-from pyrogram.raw.functions.messages import UploadMedia, GetAllStickers
-from pyrogram.raw.functions.stickers import CheckShortName, CreateStickerSet, RenameStickerSet
+from pyrogram.raw.functions.messages import UploadMedia, GetAllStickers, GetStickerSet
+from pyrogram.raw.functions.stickers import CheckShortName, CreateStickerSet, RenameStickerSet, ChangeStickerPosition
 from pyrogram.errors.exceptions.bad_request_400 import BadRequest, PackShortNameOccupied, UserIdInvalid, \
     PackShortNameInvalid
 from pyrogram.raw.types import InputStickerSetItem, InputPeerSelf, InputMediaUploadedDocument, DocumentAttributeSticker, \
@@ -472,3 +472,42 @@ async def test_create_stickerset_with_constant_file_ref(client_with_auth: Client
     ))
     assert isinstance(stickerset, MessagesStickerSet)
     assert len(stickerset.documents) == 1
+
+
+@pytest.mark.asyncio
+async def test_change_sticker_position(client_with_auth: ClientFactory) -> None:
+    client = await client_with_auth(run=True)
+
+    stickers = []
+    for emoji in ("👍", "👎", "👌"):
+        stickers.append(await _make_input_stickerset_item(client, client.make_image(512, PHOTO_COLOR, "sticker.png"), emoji))
+
+    short_name = "test_stickerset_idk"
+    await client.invoke(CreateStickerSet(
+        user_id=InputUserSelf(),
+        title="Test stickerset",
+        short_name=short_name,
+        stickers=stickers,
+    ))
+
+    set_input = InputStickerSetShortName(short_name=short_name)
+    stickerset: MessagesStickerSet = await client.invoke(GetStickerSet(stickerset=set_input, hash=0))
+    documents = [cast(Document, doc) for doc in stickerset.documents]
+
+    def input_doc(doc: Document) -> InputDocument:
+        return InputDocument(id=doc.id, access_hash=doc.access_hash, file_reference=doc.file_reference)
+
+    def document_order(stickerset: MessagesStickerSet) -> list[int]:
+        return [cast(Document, doc).id for doc in stickerset.documents]
+
+    first_id, second_id, third_id = (doc.id for doc in documents)
+    assert document_order(stickerset) == [first_id, second_id, third_id]
+
+    stickerset = await client.invoke(ChangeStickerPosition(sticker=input_doc(documents[0]), position=2))
+    assert document_order(stickerset) == [second_id, third_id, first_id]
+
+    stickerset = await client.invoke(ChangeStickerPosition(sticker=input_doc(documents[0]), position=1))
+    assert document_order(stickerset) == [second_id, first_id, third_id]
+
+    stickerset = await client.invoke(ChangeStickerPosition(sticker=input_doc(documents[0]), position=1))
+    assert document_order(stickerset) == [second_id, first_id, third_id]
