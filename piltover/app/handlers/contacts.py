@@ -19,7 +19,8 @@ from piltover.tl import ContactBirthday, Updates, Contact as TLContact, PeerBloc
     ExportedContactToken, Long, TLObjectVector, PeerUser, ContactStatus, PeerChannel, LongVector, Birthday
 from piltover.tl.functions.contacts import ResolveUsername, GetBlocked, Search, GetTopPeers, GetStatuses, \
     GetContacts, GetBirthdays, ResolvePhone, AddContact, DeleteContacts, Block, Unblock, Block_133, Unblock_133, \
-    ResolveUsername_133, ImportContacts, ExportContactToken, ImportContactToken, GetContactIDs, ResetSaved
+    ResolveUsername_133, ImportContacts, ExportContactToken, ImportContactToken, GetContactIDs, ResetSaved, \
+    GetBlocked_133
 from piltover.tl.types.contacts import Blocked, Found, TopPeers, Contacts, ResolvedPeer, ContactBirthdays, \
     BlockedSlice, ImportedContacts
 from piltover.tl.base import User as TLUserBase, Peer as TLPeerBase
@@ -87,9 +88,10 @@ async def resolve_username(request: ResolveUsername, user_id: int) -> ResolvedPe
     return await _format_resolved_peer(user_id, resolved_username)
 
 
+@handler.on_request(GetBlocked_133, ReqHandlerFlags.BOT_NOT_ALLOWED | ReqHandlerFlags.DONT_FETCH_USER)
 @handler.on_request(GetBlocked, ReqHandlerFlags.BOT_NOT_ALLOWED | ReqHandlerFlags.DONT_FETCH_USER)
 async def get_blocked(request: GetBlocked, user_id: int) -> Blocked | BlockedSlice:
-    limit = max(min(request.limit, 1), 100)
+    limit = max(min(request.limit, 100), 1)
     blocked_query: QuerySet[Peer] = Peer.filter(
         owner_id=user_id, type=PeerType.USER, blocked_at__not_isnull=True,
     ).select_related("user").order_by("-id")

@@ -5,7 +5,7 @@ from os import urandom
 import pytest
 from pyrogram.errors import PeerIdInvalid, BadRequest
 from pyrogram.raw.functions.account import DeleteAccount
-from pyrogram.raw.functions.contacts import Search, ImportContactToken, ImportContacts
+from pyrogram.raw.functions.contacts import Search, ImportContactToken, ImportContacts, GetBlocked
 from pyrogram.raw.types import PeerUser, InputPhoneContact, InputPrivacyValueAllowAll, InputPrivacyKeyAddedByPhone
 from pyrogram.utils import get_channel_id
 
@@ -219,3 +219,23 @@ async def test_import_contacts(client_with_auth: ClientFactory) -> None:
     assert len(contacts) == 1
     assert contacts[0].id == client2.me.id
 
+
+@pytest.mark.asyncio
+async def test_get_blocked_limit(client_with_auth: ClientFactory) -> None:
+    client1 = await client_with_auth(run=True)
+    client2 = await client_with_auth(run=True)
+    client3 = await client_with_auth(run=True)
+
+    await client2.set_username("blocked_2")
+    await client3.set_username("blocked_3")
+    await client1.get_users("blocked_2")
+    await client1.get_users("blocked_3")
+
+    assert await client1.block_user("blocked_2")
+    assert await client1.block_user("blocked_3")
+
+    blocked = await client1.invoke(GetBlocked(offset=0, limit=1))
+    assert len(blocked.blocked) == 1
+
+    blocked = await client1.invoke(GetBlocked(offset=0, limit=100))
+    assert len(blocked.blocked) == 2
