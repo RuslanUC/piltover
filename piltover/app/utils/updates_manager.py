@@ -1724,7 +1724,7 @@ async def read_channel_messages_contents(user_id: int, channel: Channel, message
             updates=[
                 UpdateChannelReadMessagesContents(
                     messages=message_ids,
-                    channel_id=channel.id,
+                    channel_id=channel.make_id(),
                 )
             ],
         ),

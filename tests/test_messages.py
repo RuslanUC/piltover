@@ -1,3 +1,4 @@
+from asyncio import get_running_loop
 from contextlib import AsyncExitStack
 from datetime import timedelta, datetime, UTC
 from io import BytesIO
@@ -17,7 +18,7 @@ from pyrogram.raw.types import InputPeerSelf, InputMessageID, InputMessageReplyT
     InputMessagesFilterPhotoVideo, UpdateNewMessage, UpdateDeleteScheduledMessages, UpdateDeleteMessages, \
     UpdateNewChannelMessage, UpdateEditChannelMessage, UpdateDraftMessage, DraftMessage, DraftMessageEmpty, Updates, \
     UpdateMessageID, MessageMediaPoll, UpdatePinnedMessages, MessageService, MessageActionPinMessage, InputPeerEmpty, \
-    PeerUser, Dialog, InputMediaPoll, Poll, PollAnswer
+    PeerUser, Dialog, InputMediaPoll, Poll, PollAnswer, UpdateChannelReadMessagesContents
 from pyrogram.raw.types.messages import Messages, AffectedHistory, SearchResultsCalendar, DialogsSlice
 from pyrogram.types import InputMediaDocument, ChatPermissions
 from tortoise.expressions import F, Subquery
@@ -1868,3 +1869,23 @@ async def test_message_poll_duplicate_option(client_with_auth: ClientFactory) ->
             message="",
             random_id=1,
         ))
+
+
+@pytest.mark.asyncio
+async def test_channel_read_messages_contents_update_correct_channel_id(
+        channel_with_clients: ChannelWithClientsFactory,
+) -> None:
+    group, (client1, client2,) = await channel_with_clients(
+        2, clients_run=True, resolve_channel=True, supergroup=True,
+    )
+
+    await client2.set_username("test2_username")
+    assert await client1.send_message(group.id, "test @test2_username mention")
+
+    update_task = get_running_loop().create_task(client2.expect_update(UpdateChannelReadMessagesContents))
+
+    assert await client2.invoke(ReadMentions(peer=await client2.resolve_peer(group.id)))
+
+    update = await update_task
+    raw_channel_id = (await client2.resolve_peer(group.id)).channel_id
+    assert update.channel_id == raw_channel_id
