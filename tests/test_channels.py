@@ -913,4 +913,32 @@ async def test_change_channel_username_to_protected_after_protection_period(
     await client1.set_chat_username(channel.id, first_username)
 
 
+@pytest.mark.asyncio
+async def test_channel_get_difference_after_leave(channel_with_clients: ChannelWithClientsFactory) -> None:
+    channel, (client1, client2,) = await channel_with_clients(2, clients_run=True, resolve_channel=True, name="test")
+
+    await client1.send_message(channel.id, "test message")
+    peer = await client2.resolve_peer(channel.id)
+
+    difference = await client2.invoke(GetChannelDifference(
+        channel=peer,
+        filter=ChannelMessagesFilterEmpty(),
+        pts=0,
+        limit=10,
+        force=True,
+    ))
+    assert isinstance(difference, ChannelDifference)
+
+    await client2.leave_chat(channel.id)
+
+    with pytest.raises(ChannelPrivate):
+        await client2.invoke(GetChannelDifference(
+            channel=peer,
+            filter=ChannelMessagesFilterEmpty(),
+            pts=0,
+            limit=10,
+            force=True,
+        ))
+
+
 # TODO: add tests for restricting chat members (including restricting before join)

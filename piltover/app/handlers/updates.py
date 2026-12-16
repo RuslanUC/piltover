@@ -8,7 +8,8 @@ from tortoise.functions import Min, Max
 
 from piltover.context import request_ctx
 from piltover.db.enums import UpdateType, PeerType, ChannelUpdateType, SecretUpdateType
-from piltover.db.models import UserAuthorization, State, Update, Peer, ChannelUpdate, SecretUpdate, MessageRef, Dialog
+from piltover.db.models import UserAuthorization, State, Update, Peer, ChannelUpdate, SecretUpdate, MessageRef, \
+    Dialog, ChatParticipant
 from piltover.enums import ReqHandlerFlags
 from piltover.exceptions import ErrorRpc
 from piltover.tl import UpdateChannelTooLong
@@ -192,6 +193,9 @@ async def get_channel_difference(request: GetChannelDifference, user_id: int) ->
     )
     if peer is None:
         raise ErrorRpc(error_code=400, error_message="CHANNEL_INVALID")
+
+    if not await ChatParticipant.filter(channel_id=peer_channel_id, user_id=user_id, left=False).exists():
+        raise ErrorRpc(error_code=406, error_message="CHANNEL_PRIVATE")
 
     server_pts = cast(
         int | None,
