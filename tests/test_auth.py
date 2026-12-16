@@ -20,7 +20,7 @@ from pyrogram.session import Auth
 from pyrogram.session.internals import MsgFactory
 from tortoise.expressions import F
 
-from piltover.db.models import TempAuthKey, AuthKey
+from piltover.db.models import TempAuthKey, AuthKey, SentCode
 from piltover.tl import Long
 from tests.client import TestClient, TransportError
 
@@ -351,3 +351,17 @@ async def test_auth_reconnect_with_same_authkey() -> None:
 
     async with client:
         await client.get_me()
+
+
+@pytest.mark.real_auth
+@pytest.mark.asyncio
+async def test_signin_consumes_code() -> None:
+    async with TestClient(phone_number="123456789") as client:
+        assert client.me
+
+    async with TestClient(phone_number="123456789") as client:
+        assert client.me
+
+    code = await SentCode.filter(phone_number="123456789").order_by("-id").first()
+    assert code is not None
+    assert code.used

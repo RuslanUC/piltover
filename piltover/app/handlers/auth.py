@@ -125,13 +125,12 @@ async def sign_in(request: SignIn) -> AuthAuthorization | AuthorizationSignUpReq
         raise ErrorRpc(error_code=406, error_message="PHONE_CODE_INVALID", reason="Invalid phone code")  # noqa: B904
 
     code = await SentCode.get_(phone_number, request.phone_code_hash, PhoneCodePurpose.SIGNIN)
-    if code := await SentCode.check_raise_cls(code, request.phone_code):
-        code.used = False
-        code.expires_at = SentCode.gen_expires_at()
-        code.purpose = PhoneCodePurpose.SIGNUP
-        await code.save(update_fields=["used", "expires_at", "purpose"])
+    code = await SentCode.check_raise_cls(code, request.phone_code)
 
     if (user := await User.get_or_none(phone_number=phone_number)) is None:
+        code.purpose = PhoneCodePurpose.SIGNUP
+        code.expires_at = SentCode.gen_expires_at()
+        await code.save(update_fields=["purpose", "expires_at"])
         return AuthorizationSignUpRequired()
 
     password, _ = await UserPassword.get_or_create(user=user)
@@ -139,6 +138,8 @@ async def sign_in(request: SignIn) -> AuthAuthorization | AuthorizationSignUpReq
     key = await AuthKey.get(id=request_ctx.get().perm_auth_key_id)
     await UserAuthorization.filter(key=key).delete()
     auth = await UserAuthorization.create(ip="127.0.0.1", user=user, key=key, mfa_pending=password.password is not None)
+    code.used = True
+    await code.save(update_fields=["used"])
     if password.password is not None:
         raise ErrorRpc(error_code=401, error_message="SESSION_PASSWORD_NEEDED")
 
