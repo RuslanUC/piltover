@@ -1603,6 +1603,7 @@ async def delete_history(request: DeleteHistory, user_id: int) -> AffectedHistor
     if not content_ids:
         return AffectedHistory(pts=await State.add_pts(user_id, 0), pts_count=0, offset=0)
 
+    ref_ids_to_delete = messages[user_id].copy()
     if request.revoke and peer.type is not PeerType.SELF:
         peers_q = None
         if peer.type is PeerType.USER:
@@ -1619,9 +1620,16 @@ async def delete_history(request: DeleteHistory, user_id: int) -> AffectedHistor
             ).select_related("peer").values_list("id", "peer__owner_id")
             for ref_id, peer_user_id in refs:
                 messages[peer_user_id].append(ref_id)
+                ref_ids_to_delete.append(ref_id)
 
-    await MessageContent.filter(id__in=content_ids).delete()
-    await Peer.sync_last_message_bulk([peer, *await peer.get_opposite(True)])
+    async with in_transaction():
+        await MessageRef.filter(id__in=ref_ids_to_delete).delete()
+        # TODO: delete contents?
+        #  await MessageContent.filter(id__in=content_ids).exclude(
+        #      id__in=Subquery(MessageRef.all().values("content_id")),
+        #  ).delete()
+        await Peer.sync_last_message_bulk([peer, *await peer.get_opposite(True)])
+
     pts = await upd.delete_messages(user_id, messages)
 
     if not offset_id:

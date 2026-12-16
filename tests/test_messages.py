@@ -353,6 +353,32 @@ async def test_send_message_in_channel() -> None:
 
 
 @pytest.mark.asyncio
+async def test_delete_history_for_me_keeps_other_users_copy() -> None:
+    async with TestClient(phone_number="123456789") as client1, TestClient(phone_number="1234567890") as client2:
+        user2 = await client1.resolve_user(client2)
+        user1 = await client2.resolve_user(client1)
+
+        await client2.set_privacy(
+            InputPrivacyKeyChatInvite(),
+            InputPrivacyValueAllowUsers(users=[await client2.resolve_peer(client1.me.id)]),
+        )
+
+        group = await client1.create_group("idk", [user2.id])
+        message1 = await client1.send_message(group.id, "test 1")
+        message2 = await client1.send_message(group.id, "test 2")
+
+        await client1.invoke(DeleteHistory(
+            peer=await client1.resolve_peer(group.id),
+            max_id=0,
+        ))
+
+        messages2 = [m async for m in client2.get_chat_history(group.id)]
+        texts2 = sorted(m.text for m in messages2 if not m.service)
+        assert texts2 == ["test 1", "test 2"]
+        assert sum(1 for m in messages2 if not m.service) == 2
+
+
+@pytest.mark.asyncio
 async def test_delete_history() -> None:
     async with TestClient(phone_number="123456789") as client:
         user = await User.get(id=client.me.id)
