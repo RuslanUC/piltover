@@ -107,24 +107,3 @@ def NullableFKSetNull(
         on_delete=tortoise.fields.SET_NULL,
         **kwargs,
     )
-
-
-class PartialIndexNonNull(PartialIndex):
-    def __init__(
-        self,
-        *expressions: Term | Expression,
-        fields: tuple[str, ...] | list[str] | None = None,
-        name: str | None = None,
-        condition: dict | None = None,
-        non_null_fields: tuple[str, ...] | list[str] | None = None,
-    ) -> None:
-        super().__init__(*expressions, fields=fields, name=name, condition=condition)
-        if non_null_fields:
-            cond = " "
-            if not self.extra:
-                cond += "WHERE "
-            items = [f"{col} IS NOT NULL" for col in non_null_fields]
-            if self.extra:
-                cond += " AND "
-            cond += " AND ".join(items)
-            self.extra = cond

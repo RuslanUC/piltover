@@ -13,7 +13,7 @@ from tortoise.transactions import in_transaction
 from piltover.cache import Cache
 from piltover.db import models
 from piltover.db.enums import MessageType, PeerType, READABLE_FILE_TYPES
-from piltover.db.models.utils import NullableFKSetNull, NullableFK, PartialIndexNonNull
+from piltover.db.models.utils import NullableFKSetNull, NullableFK
 from piltover.exceptions import Unreachable
 from piltover.tl import MessageReplyHeader, MessageReactions, ReactionEmoji, ReactionCustomEmoji, ReactionCount, \
     MessageReplies as TLMessageReplies, PeerChannel, PeerUser
@@ -110,10 +110,7 @@ class MessageRef(Model):
         indexes = (
             ("peer_id", "pinned"),
             ("peer_id", "id"),
-            PartialIndexNonNull(
-                fields=("peer_id", "scheduled_by_user_id"),
-                non_null_fields=("scheduled_by_user_id",),
-            ),
+            ("peer_id", "scheduled_by_user_id"),
             ("reactions_unread_author_id", "peer_id", "id"),
         )
 
