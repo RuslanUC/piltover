@@ -265,7 +265,7 @@ def pytest_addoption(parser: pytest.Parser):
 @pytest.fixture()
 def faker(pytestconfig: pytest.Config) -> Faker:
     faker_inst = Faker()
-    faker_inst.seed_instance(pytestconfig.getoption("--dump-db"))
+    faker_inst.seed_instance(pytestconfig.getoption("--faker-seed"))
     return faker_inst
 
 

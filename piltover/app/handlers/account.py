@@ -570,7 +570,7 @@ async def _create_sent_code(
         raise ErrorRpc(error_code=400, error_message="PHONE_NUMBER_OCCUPIED")
 
     code = await SentCode.create(
-        phone_number=int(phone_number),
+        phone_number=phone_number,
         purpose=purpose,
         user_id=user_id,
     )
