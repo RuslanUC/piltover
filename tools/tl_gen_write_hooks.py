@@ -8,14 +8,6 @@ class WriteHook(ABC):
         self.condition = condition
 
 
-# class WriteHookCallConverter(WriteHook):
-#     __slots__ = ("converter_func",)
-#
-#     def __init__(self, condition: str, converter_func: str) -> None:
-#         super().__init__(condition)
-#         self.converter_func = converter_func
-
-
 class WriteHookRunCode(WriteHook):
     __slots__ = ("code",)
 
