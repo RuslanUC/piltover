@@ -78,7 +78,6 @@ class Text(BotInteractionHandler[BotFatherState, BotFatherUserState]):
             .when(state=BotFatherState.EDITBOT_WAIT_NAME).do(self._handler_editbot_name)
             .when(state=BotFatherState.EDITBOT_WAIT_ABOUT).do(self._handler_editbot_about)
             .when(state=BotFatherState.EDITBOT_WAIT_DESCRIPTION).do(self._handler_editbot_description)
-            .when(state=BotFatherState.EDITBOT_WAIT_NAME).do(self._handler_editbot_name)
             .when(state=BotFatherState.EDITBOT_WAIT_PHOTO).do(self._handler_editbot_photo)
             .when(state=BotFatherState.EDITBOT_WAIT_PRIVACY).do(self._handler_editbot_privacy)
             .when(state=BotFatherState.EDITBOT_WAIT_COMMANDS).do(self._handler_editbot_commands)
