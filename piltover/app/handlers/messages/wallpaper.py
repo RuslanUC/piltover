@@ -1,5 +1,7 @@
 from io import BytesIO
 
+from typing import cast
+
 import piltover.app.utils.updates_manager as upd
 from piltover.app.handlers.messages.sending import send_message_internal
 from piltover.context import request_ctx
