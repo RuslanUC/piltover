@@ -21,7 +21,7 @@ from pyrogram.raw.types.messages import StickerSet as MessagesStickerSet
 from piltover.db.models import Bot, File
 from piltover.tl import Long
 from tests.client import TestClient
-from tests.conftest import ClientFactory
+from tests.types import ClientFactory
 from tests.test_bots import _create_bots
 from tests.utils import color_is_near
 

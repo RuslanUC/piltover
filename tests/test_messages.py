@@ -27,7 +27,7 @@ from piltover.db.enums import PeerType
 from piltover.db.models import MessageRef, Peer, User, MessageContent
 from piltover.tl import InputPrivacyKeyChatInvite, InputPrivacyValueAllowUsers, Long
 from tests.client import TestClient
-from tests.conftest import ClientFactory, ChannelWithClientsFactory
+from tests.types import ClientFactory, ChannelWithClientsFactory
 from tests.test_bots import _create_bots
 
 

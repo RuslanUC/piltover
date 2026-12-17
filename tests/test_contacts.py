@@ -11,7 +11,7 @@ from pyrogram.utils import get_channel_id
 
 from piltover.db.models import Contact
 from tests.client import TestClient
-from tests.conftest import ClientFactory
+from tests.types import ClientFactory
 
 
 @pytest.mark.asyncio

@@ -15,7 +15,7 @@ from piltover.tl import MsgsAck, GzipPacked, Bytes
 from piltover.tl.core_types import MAX_PACKED_MESSAGE_SIZE
 from piltover.exceptions import InvalidConstructorException
 from tests.client import TestClient
-from tests.conftest import ClientFactory
+from tests.types import ClientFactory
 
 
 @pytest.mark.real_key_gen

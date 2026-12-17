@@ -28,7 +28,7 @@ from piltover.tl.layer_info import layer as piltover_layer
 from piltover.tl.types import UserFull
 from tests._account_compat import UpdatePersonalChannelCompat, UsersUserFullCompat
 from tests.client import TestClient, InternalPushSession
-from tests.conftest import ClientFactory, ClientFactorySync, ChannelWithClientsFactory
+from tests.types import ClientFactory, ClientFactorySync, ChannelWithClientsFactory
 
 
 @contextmanager

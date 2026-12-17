@@ -18,7 +18,7 @@ from pyrogram.utils import get_channel_id
 from piltover.config import APP_CONFIG
 from piltover.tl import InputPeerEmpty
 from tests.client import TestClient
-from tests.conftest import ClientFactory
+from tests.types import ClientFactory
 from tests.utils import color_is_near
 
 PHOTO_COLOR = (0x00, 0xff, 0x00)

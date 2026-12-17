@@ -6,7 +6,7 @@ from piltover.db.models import Chat, Channel, Peer, Update
 from piltover.tl import UpdateChat, UpdateChannel, UpdateReadChannelInbox, UpdateReadChannelOutbox, \
     UpdateChatParticipants
 from piltover.utils.users_chats_channels import UsersChatsChannels
-from tests.conftest import ClientFactory, ChannelWithClientsFactory
+from tests.types import ClientFactory, ChannelWithClientsFactory
 
 
 @pytest.mark.asyncio

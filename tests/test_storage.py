@@ -16,7 +16,7 @@ from pyrogram.raw.types.messages import StickerSet as MessagesStickerSet
 
 from piltover.config import APP_CONFIG
 from tests.client import TestClient
-from tests.conftest import ClientFactory
+from tests.types import ClientFactory
 from tests.test_stickers import _make_input_stickerset_item, PHOTO_COLOR
 
 

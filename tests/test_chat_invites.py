@@ -9,7 +9,7 @@ from pyrogram.types import Chat, ChatPreview
 from pyrogram.utils import get_channel_id
 
 from tests.client import TestClient
-from tests.conftest import ChannelWithClientsFactory, ClientFactory
+from tests.types import ChannelWithClientsFactory, ClientFactory
 
 PHOTO_COLOR = (0x00, 0xff, 0x00)
 

@@ -25,7 +25,7 @@ from pyrogram.utils import compute_password_check
 from piltover.config import APP_CONFIG
 from piltover.tl import InputCheckPasswordEmpty, ChannelAdminLogEventActionChangeTitle
 from tests.client import TestClient
-from tests.conftest import ClientFactory, ChannelWithClientsFactory
+from tests.types import ClientFactory, ChannelWithClientsFactory
 from tests.utils import color_is_near
 
 PHOTO_COLOR = (0x00, 0xff, 0x80)

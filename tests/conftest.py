@@ -3,28 +3,25 @@ from __future__ import annotations
 import builtins
 import hashlib
 import logging
-from asyncio import Task, CancelledError
 from contextlib import AsyncExitStack
 from os import urandom
-from typing import AsyncIterator, TypeVar, TYPE_CHECKING, cast, Protocol, overload, Literal, NoReturn, Any, Generator
+from typing import AsyncIterator, TYPE_CHECKING, cast, Any, Generator
 
 import pytest
 import pytest_asyncio
 from faker import Faker
 from loguru import logger
 from pyrogram.session import Auth
-from pyrogram.types import Chat
-from pyrogram.utils import get_channel_id
 from taskiq import TaskiqScheduler
 from taskiq.cli.scheduler.run import logger as taskiq_sched_logger
 from tortoise import connections
 from tortoise.backends.sqlite import SqliteClient
 
-from tests import server_instance, USE_REAL_TCP_FOR_TESTING, test_phone_number, skipping_auth
-
 if TYPE_CHECKING:
     from piltover.gateway import Gateway
     from tests.client import TestClient
+    from tests.types import ClientFactorySync, ClientFactory, ChannelFactory, ChannelWithClientsFactory
+    from pyrogram.types import Chat
 
 
 @pytest.fixture(autouse=True, scope="session")
@@ -58,9 +55,6 @@ def restore_configs() -> Generator[None, Any, None]:
     WORKER_CONFIG.__dict__.update(WORKER_CONFIG.__class__.model_validate(worker_config_backup).__dict__)
 
 
-T = TypeVar("T")
-
-
 _real_real_auth_create = Auth.create
 
 
@@ -82,10 +76,12 @@ async def _real_auth_create(self: Auth) -> bytes:
     return await _real_real_auth_create(self)
 
 
+Auth.__init__ = _Auth_init
 Auth.create = _real_auth_create
 
 
 async def _custom_auth_create(self: Auth) -> bytes:
+    from tests import test_phone_number
     from piltover.db.models import AuthKey, User, State, Peer, UserAuthorization
     from piltover.db.enums import PeerType
     from piltover.tl import Long
@@ -117,6 +113,7 @@ async def app_server(request: pytest.FixtureRequest, pytestconfig: pytest.Config
     from piltover.app.app import app
     from piltover.config import APP_CONFIG
     from tests.client import setup_test_dc
+    from tests import USE_REAL_TCP_FOR_TESTING, server_instance, skipping_auth
 
     marks = {mark.name for mark in request.node.own_markers}
     real_key_gen = "real_key_gen" in marks
@@ -140,6 +137,7 @@ async def app_server(request: pytest.FixtureRequest, pytestconfig: pytest.Config
 
             scheduler.startup = _empty_async_func
             scheduler.shutdown = _empty_async_func
+
 
         test_server: Gateway = await stack.enter_async_context(app.run_test(
             create_countries=create_countries, create_reactions=create_reactions, create_chat_themes=create_chat_themes,
@@ -206,40 +204,36 @@ async def measure_query_stats(request: pytest.FixtureRequest, pytestconfig: pyte
     )
 
 
-real_input = input
-real_print = print
+@pytest.fixture(autouse=True)
+def patch_print_and_input_to_skip_pyrogram_prints_and_prompts() -> None:
+    real_input = input
+    real_print = print
 
+    def _input(prompt: str = "") -> str:
+        if prompt == "Enter first name: ":
+            return "Test"
+        if prompt == "Enter last name (empty to skip): ":
+            return "Last"
 
-def _input(prompt: str = "") -> str:
-    if prompt == "Enter first name: ":
-        return "Test"
-    if prompt == "Enter last name (empty to skip): ":
-        return "Last"
+        return real_input(prompt)
 
-    return real_input(prompt)
+    def _print(*args, **kwargs) -> None:
+        hide = ["Pyrogram", "Code: ", "The confirmation code has been sent", "Running on "]
 
+        if args and isinstance(args[0], str):
+            for check in hide:
+                if check in args[0]:
+                    return
 
-def _print(*args, **kwargs) -> None:
-    hide = ["Pyrogram", "Code: ", "The confirmation code has been sent", "Running on "]
+        real_print(*args, **kwargs)
 
-    if args and isinstance(args[0], str):
-        for check in hide:
-            if check in args[0]:
-                return
+    builtins.input = _input
+    builtins.print = _print
 
-    real_print(*args, **kwargs)
+    yield
 
-
-builtins.input = _input
-builtins.print = _print
-
-
-def _async_task_done_callback(task: Task) -> None:
-    try:
-        if task.exception() is not None:
-            logger.opt(exception=task.exception()).error("Async task raised an exception")
-    except CancelledError as e:
-        logger.opt(exception=e).error("Async task was cancelled")
+    builtins.input = real_input
+    builtins.print = real_print
 
 
 @pytest_asyncio.fixture(autouse=True)
@@ -267,57 +261,6 @@ def faker(pytestconfig: pytest.Config) -> Faker:
     faker_inst = Faker()
     faker_inst.seed_instance(pytestconfig.getoption("--faker-seed"))
     return faker_inst
-
-
-class ClientFactory(Protocol):
-    async def __call__(self, phone_number: str | None = None, run: bool = False) -> TestClient:
-        ...
-
-
-class ClientFactorySync(Protocol):
-    def __call__(self, phone_number: str | None = None) -> TestClient:
-        ...
-
-
-class ChannelFactory(Protocol):
-    async def __call__(
-            self, client: TestClient, supergroup: bool = False, name: str | None = None,
-            create_service_message: bool = False,
-    ) -> int:
-        ...
-
-
-class ChannelWithClientsFactory(Protocol):
-    @overload
-    async def __call__(
-            self, num_clients: int = 1, owner_phone: str | None = None, supergroup: bool = False,
-            name: str | None = None, create_service_message: bool = False, clients_run: bool = False,
-            resolve_channel: Literal[False] = False,
-    ) -> tuple[int, tuple[TestClient, ...]]:
-        ...
-
-    @overload
-    async def __call__(
-            self, num_clients: int = 1, owner_phone: str | None = None, supergroup: bool = False,
-            name: str | None = None, create_service_message: bool = False, clients_run: Literal[False] = False,
-            resolve_channel: Literal[True] = False,
-    ) -> NoReturn:
-        ...
-
-    @overload
-    async def __call__(
-            self, num_clients: int = 1, owner_phone: str | None = None, supergroup: bool = False,
-            name: str | None = None, create_service_message: bool = False, clients_run: Literal[True] = False,
-            resolve_channel: Literal[True] = False,
-    ) -> tuple[Chat, tuple[TestClient, ...]]:
-        ...
-
-    async def __call__(
-            self, num_clients: int = 1, owner_phone: str | None = None, supergroup: bool = False,
-            name: str | None = None, create_service_message: bool = False, clients_run: bool = False,
-            resolve_channel: bool = False,
-    ) -> tuple[int, tuple[TestClient, ...]] | tuple[Chat, tuple[TestClient, ...]]:
-        ...
 
 
 @pytest_asyncio.fixture()
@@ -423,6 +366,7 @@ async def channel_with_clients(
 ) -> ChannelWithClientsFactory:
     from piltover.db.models import User, Channel, Peer
     from piltover.app.handlers.channels import _add_user_to_channel
+    from pyrogram.utils import get_channel_id
 
     async def _create_clients_and_channel(
             num_clients: int = 1, owner_phone: str | None = None, supergroup: bool = False, name: str | None = None,

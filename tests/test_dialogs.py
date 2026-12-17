@@ -5,7 +5,7 @@ from pyrogram.raw.functions.messages import GetPinnedDialogs, ToggleDialogPin, R
 from pyrogram.raw.types import PeerChat, InputDialogPeer, InputDialogPeerFolder, DialogPeer
 from pyrogram.raw.types.messages import PeerDialogs
 
-from tests.conftest import ClientFactory
+from tests.types import ClientFactory
 
 
 @pytest.mark.asyncio
