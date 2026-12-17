@@ -58,7 +58,7 @@ def restore_configs() -> Generator[None, Any, None]:
 _real_real_auth_create = Auth.create
 
 
-async def _Auth_init(self: Auth, client: TestClient, dc_id: int, test_mode: bool) -> None:
+def _Auth_init(self: Auth, client: TestClient, dc_id: int, test_mode: bool) -> None:
     self.dc_id = dc_id
     self.test_mode = test_mode
     self.ipv6 = client.ipv6
