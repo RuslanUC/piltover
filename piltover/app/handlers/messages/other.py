@@ -90,6 +90,10 @@ async def set_typing(request: SetTyping, user: User) -> bool:
 
 @handler.on_request(GetDhConfig, ReqHandlerFlags.BOT_NOT_ALLOWED | ReqHandlerFlags.DONT_FETCH_USER)
 async def get_dh_config(request: GetDhConfig):
+    if request.random_length < 0:
+        raise ErrorRpc(error_code=400, error_message="RANDOM_LENGTH_INVALID")
+
+    # TODO: check actual telegram behaviour regarding random_length
     random_bytes = xorshift128plus_bytes(min(1024, request.random_length)) if request.random_length else b""
 
     if request.version == CURRENT_DH_VERSION:
