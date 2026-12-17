@@ -23,7 +23,7 @@ async def _get_wallpaper(request: SetChatWallPaper, user_id: int, peer: Peer) ->
         set_wallpaper = None
     elif request.wallpaper is not None:
         create_svc_message = True
-        auth_id = request_ctx.get().auth_id
+        auth_id = cast(int, request_ctx.get().auth_id)
         set_wallpaper = await Wallpaper.from_input(request.wallpaper, user_id, auth_id)
         if set_wallpaper is None:
             raise ErrorRpc(error_code=400, error_message="WALLPAPER_INVALID")

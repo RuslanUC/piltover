@@ -14,11 +14,12 @@ from pyrogram.raw.all import layer as pyrogram_layer
 from pyrogram.raw.core import TLRequest
 from pyrogram.raw.functions import InvokeWithLayer
 from pyrogram.raw.functions.account import CheckUsername, SetAccountTTL, GetAccountTTL, GetAuthorizations, \
-    DeleteAccount, GetPassword, SendConfirmPhoneCode, ConfirmPhone
+    DeleteAccount, GetPassword, SendConfirmPhoneCode, ConfirmPhone, UploadWallPaper, GetWallPaper, SaveWallPaper, \
+    GetWallPapers
 from pyrogram.raw.functions.help import GetConfig
 from pyrogram.raw.functions.users import GetFullUser
 from pyrogram.raw.types import UpdateUserName, UpdateUser, AccountDaysTTL, CodeSettings, UpdateNewMessage, \
-    UpdatesTooLong, InputChannelEmpty
+    UpdatesTooLong, InputChannelEmpty, WallPaperSettings, WallPaper, InputWallPaper
 from pyrogram.raw.types.auth import SentCode as TLSentCode
 from pyrogram.utils import compute_password_check, get_channel_id
 
@@ -681,3 +682,39 @@ async def test_change_username_to_protected_after_protection_period(client_with_
         APP_CONFIG.username_change_protection_seconds = 0
 
     await client2.set_username(first_username)
+
+
+@pytest.mark.asyncio
+async def test_get_wallpaper_by_access_hash(client_with_auth: ClientFactory) -> None:
+    client: TestClient = await client_with_auth(run=True)
+
+    image = await client.save_file(client.make_image(100, (255, 0, 0)))
+    uploaded = await client.invoke(UploadWallPaper(
+        file=image, mime_type="image/png", settings=WallPaperSettings(),
+    ))
+    assert isinstance(uploaded, WallPaper)
+
+    wallpaper = await client.invoke(GetWallPaper(
+        wallpaper=InputWallPaper(id=uploaded.id, access_hash=uploaded.access_hash),
+    ))
+    assert wallpaper.id == uploaded.id
+
+
+@pytest.mark.asyncio
+async def test_save_wallpaper(client_with_auth: ClientFactory) -> None:
+    client: TestClient = await client_with_auth(run=True)
+
+    image = await client.save_file(client.make_image(100, (255, 0, 0)))
+    uploaded = await client.invoke(UploadWallPaper(
+        file=image, mime_type="image/png", settings=WallPaperSettings(),
+    ))
+    assert isinstance(uploaded, WallPaper)
+
+    assert await client.invoke(SaveWallPaper(
+        wallpaper=InputWallPaper(id=uploaded.id, access_hash=uploaded.access_hash),
+        unsave=False,
+        settings=WallPaperSettings(),
+    ))
+
+    installed = await client.invoke(GetWallPapers(hash=0))
+    assert [wallpaper.id for wallpaper in installed.wallpapers] == [uploaded.id]

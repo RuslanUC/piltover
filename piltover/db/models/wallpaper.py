@@ -55,21 +55,20 @@ class Wallpaper(Model):
 
     @classmethod
     async def from_input(
-            cls, wp: base.InputWallPaper, user: models.User | int | None = None, auth_id: int | None = None,
-    ) -> Self | None:
-        q = cls.from_input_q(wp, user, auth_id)
+            cls, wp: base.InputWallPaper, user_id: int | None = None, auth_id: int | None = None,
+    ) -> Wallpaper | None:
+        q = cls.from_input_q(wp, user_id, auth_id)
         if q is None:
             return None
         return await Wallpaper.get_or_none(q).select_related("document", "settings")
 
     @classmethod
     def from_input_q(
-            cls, wp: base.InputWallPaper, user: models.User | int | None = None, auth_id: int | None = None,
+            cls, wp: base.InputWallPaper, user_id: int | None = None, auth_id: int | None = None,
     ) -> Q | None:
         if isinstance(wp, InputWallPaper):
-            if user is None:
+            if user_id is None or auth_id is None:
                 return None
-            user_id = user.id if isinstance(user, models.User) else user
             if not cls.check_access_hash(user_id, auth_id, wp.id, wp.access_hash):
                 return None
             return Q(id=wp.id)

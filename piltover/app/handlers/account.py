@@ -778,8 +778,9 @@ async def upload_wallpaper(request: UploadWallPaper | UploadWallPaper_133, user_
 
 
 @handler.on_request(GetWallPaper, ReqHandlerFlags.BOT_NOT_ALLOWED | ReqHandlerFlags.DONT_FETCH_USER)
-async def get_wallpaper(request: GetWallPaper) -> TLWallPaperBase:
-    wallpaper = await Wallpaper.from_input(request.wallpaper)
+async def get_wallpaper(request: GetWallPaper, user_id: int) -> TLWallPaperBase:
+    auth_id = cast(int, request_ctx.get().auth_id)
+    wallpaper = await Wallpaper.from_input(request.wallpaper, user_id, auth_id)
     if wallpaper is None:
         raise ErrorRpc(error_code=400, error_message="WALLPAPER_INVALID")
     return wallpaper.to_tl()
@@ -832,7 +833,9 @@ async def save_wallpaper(request: SaveWallPaper, user_id: int) -> bool:
     if isinstance(request.wallpaper, InputWallPaperNoFile):
         raise ErrorRpc(error_code=400, error_message="WALLPAPER_INVALID")
 
-    wallpaper = await Wallpaper.from_input(request.wallpaper)
+    auth_id = cast(int, request_ctx.get().auth_id)
+
+    wallpaper = await Wallpaper.from_input(request.wallpaper, user_id, auth_id)
     if wallpaper is None:
         raise ErrorRpc(error_code=400, error_message="WALLPAPER_INVALID")
 
