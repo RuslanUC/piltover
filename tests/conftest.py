@@ -449,3 +449,20 @@ async def channel_with_clients(
         return channel_id, tuple(clients)
 
     return _create_clients_and_channel
+
+
+@pytest.fixture(autouse=True, scope="session")
+def cache_tortoise_schema_sql() -> None:
+    from tortoise import utils as tortoise_utils
+
+    original = tortoise_utils.get_schema_sql
+    cache: dict[tuple[str, bool], str] = {}
+
+    def _cached_get_schema_sql(client, safe: bool) -> str:
+        key = (client.schema_generator.DIALECT, safe)
+        if key not in cache:
+            cache[key] = original(client, safe)
+        return cache[key]
+
+    tortoise_utils.get_schema_sql = _cached_get_schema_sql
+
