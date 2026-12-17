@@ -70,6 +70,9 @@ async def get_difference(request: GetDifference | GetDifference_133, user_id: in
         return DifferenceTooLong(pts=server_pts)
 
     requested_update = await Update.filter(user_id=user_id, pts__lte=request.pts).order_by("-pts").first()
+    # TODO: date is used for pts-less updates (e.g. UpdateMessageDraft),
+    #  so we need to do something like Update.filter(Q(pts__gt=request.pts) | Q(pts_count=0, date__gt=request.date))
+    #  to match actual proper behaviour
     date = requested_update.date if requested_update is not None else datetime.fromtimestamp(request.date, UTC)
 
     ctx = request_ctx.get()
