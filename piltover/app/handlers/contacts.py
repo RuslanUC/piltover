@@ -16,7 +16,7 @@ from piltover.db.models import User, Peer, Contact, Username, Dialog, Presence, 
 from piltover.enums import ReqHandlerFlags
 from piltover.exceptions import ErrorRpc, Unreachable
 from piltover.tl import ContactBirthday, Updates, Contact as TLContact, PeerBlocked, ImportedContact, \
-    ExportedContactToken, Long, TLObjectVector, PeerUser, ContactStatus, PeerChannel, LongVector, Birthday
+    ExportedContactToken, Long, TLObjectVector, PeerUser, ContactStatus, PeerChannel, LongVector, Birthday, IntVector
 from piltover.tl.functions.contacts import ResolveUsername, GetBlocked, Search, GetTopPeers, GetStatuses, \
     GetContacts, GetBirthdays, ResolvePhone, AddContact, DeleteContacts, Block, Unblock, Block_133, Unblock_133, \
     ResolveUsername_133, ImportContacts, ExportContactToken, ImportContactToken, GetContactIDs, ResetSaved, \
@@ -451,7 +451,7 @@ async def get_contact_ids(user_id: int) -> list[int]:
         list[int],
         await Contact.filter(owner_id=user_id, target_id__not_isnull=True).values_list("target_id", flat=True)
     )
-    return LongVector(contact_ids)
+    return IntVector(contact_ids)
 
 
 @handler.on_request(ResetSaved, ReqHandlerFlags.BOT_NOT_ALLOWED | ReqHandlerFlags.DONT_FETCH_USER)

@@ -498,11 +498,11 @@ class TestClient(Client):
         return parse_qs(urlparse(token).query)["token"][0]
 
     @overload
-    async def resolve_user(self, other: Client, get: Literal[True] = True) -> User:
+    async def resolve_user(self, other: TestClient, get: Literal[True] = True) -> User:
         ...
 
     @overload
-    async def resolve_user(self, other: Client, get: Literal[False] = False) -> None:
+    async def resolve_user(self, other: TestClient, get: Literal[False] = False) -> None:
         ...
 
     async def resolve_user(self, other: TestClient, get: bool = True) -> User | None:
