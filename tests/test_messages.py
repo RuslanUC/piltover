@@ -9,7 +9,7 @@ import pytest
 from PIL import Image
 from fastrand import xorshift128plus_bytes
 from pyrogram.enums import MessageEntityType, ParseMode
-from pyrogram.errors import NotAcceptable, Forbidden, BadRequest
+from pyrogram.errors import NotAcceptable, Forbidden, BadRequest, PeerIdInvalid
 from pyrogram.raw.functions.channels import GetMessages as GetMessagesChannel, SetDiscussionGroup
 from pyrogram.raw.functions.messages import GetHistory, DeleteHistory, GetMessages, GetUnreadMentions, ReadMentions, \
     GetSearchResultsCalendar, EditMessage, DeleteScheduledMessages, SetHistoryTTL, SaveDraft, GetMessagesViews, \
@@ -18,13 +18,13 @@ from pyrogram.raw.types import InputPeerSelf, InputMessageID, InputMessageReplyT
     InputMessagesFilterPhotoVideo, UpdateNewMessage, UpdateDeleteScheduledMessages, UpdateDeleteMessages, \
     UpdateNewChannelMessage, UpdateEditChannelMessage, UpdateDraftMessage, DraftMessage, DraftMessageEmpty, Updates, \
     UpdateMessageID, MessageMediaPoll, UpdatePinnedMessages, MessageService, MessageActionPinMessage, InputPeerEmpty, \
-    PeerUser, Dialog, InputMediaPoll, Poll, PollAnswer, UpdateChannelReadMessagesContents
+    PeerUser, Dialog, InputMediaPoll, Poll, PollAnswer, UpdateChannelReadMessagesContents, PeerChat
 from pyrogram.raw.types.messages import Messages, AffectedHistory, SearchResultsCalendar, DialogsSlice
 from pyrogram.types import InputMediaDocument, ChatPermissions
 from tortoise.expressions import F, Subquery
 
 from piltover.db.enums import PeerType
-from piltover.db.models import MessageRef, Peer, User, MessageContent
+from piltover.db.models import MessageRef, Peer, User, MessageContent, Chat
 from piltover.tl import InputPrivacyKeyChatInvite, InputPrivacyValueAllowUsers, Long
 from tests.client import TestClient
 from tests.types import ClientFactory, ChannelWithClientsFactory
@@ -1889,3 +1889,89 @@ async def test_channel_read_messages_contents_update_correct_channel_id(
     update = await update_task
     raw_channel_id = (await client2.resolve_peer(group.id)).channel_id
     assert update.channel_id == raw_channel_id
+
+
+@pytest.mark.asyncio
+async def test_delete_history_just_clear_keeps_dialog_and_membership(client_with_auth: ClientFactory) -> None:
+    client1 = await client_with_auth(run=True)
+    client2 = await client_with_auth(run=True)
+
+    user2 = await client1.resolve_user(client2)
+    await client2.resolve_user(client1)
+
+    await client2.set_privacy(
+        InputPrivacyKeyChatInvite(),
+        InputPrivacyValueAllowUsers(users=[await client2.resolve_peer(client1.me.id)]),
+    )
+
+    group = await client1.create_group("idk", [user2.id])
+    await client1.send_message(group.id, "test 1")
+    await client1.send_message(group.id, "test 2")
+
+    await client1.invoke(DeleteHistory(
+        peer=await client1.resolve_peer(group.id),
+        max_id=0,
+        just_clear=True,
+    ))
+
+    texts1 = [m.text async for m in client1.get_chat_history(group.id) if not m.service]
+    assert texts1 == []
+
+    texts2 = sorted([m.text async for m in client2.get_chat_history(group.id) if not m.service])
+    assert texts2 == ["test 1", "test 2"]
+
+    dialogs = await client1.invoke(GetDialogs(
+        offset_date=0,
+        offset_id=0,
+        offset_peer=InputPeerEmpty(),
+        limit=100,
+        hash=0,
+    ))
+    dialog_peers = [dialog.peer for dialog in dialogs.dialogs]
+    assert PeerChat(chat_id=-group.id) in dialog_peers
+
+    assert await client1.send_message(group.id, "test 3")
+    texts1 = [m.text async for m in client1.get_chat_history(group.id) if not m.service]
+    assert texts1 == ["test 3"]
+
+
+@pytest.mark.asyncio
+async def test_delete_history_without_just_clear_leaves_chat(client_with_auth: ClientFactory) -> None:
+    client1 = await client_with_auth(run=True)
+    client2 = await client_with_auth(run=True)
+
+    user2 = await client1.resolve_user(client2)
+    await client2.resolve_user(client1)
+
+    await client2.set_privacy(
+        InputPrivacyKeyChatInvite(),
+        InputPrivacyValueAllowUsers(users=[await client2.resolve_peer(client1.me.id)]),
+    )
+
+    group = await client1.create_group("idk", [user2.id])
+    await client1.send_message(group.id, "test 1")
+
+    await client1.invoke(DeleteHistory(
+        peer=await client1.resolve_peer(group.id),
+        max_id=0,
+    ))
+
+    with pytest.raises(PeerIdInvalid):
+        [m.text async for m in client1.get_chat_history(group.id) if not m.service]
+
+    texts2 = sorted([m.text async for m in client2.get_chat_history(group.id) if not m.service])
+    assert texts2 == ["test 1"]
+
+    dialogs = await client1.invoke(GetDialogs(
+        offset_date=0,
+        offset_id=0,
+        offset_peer=InputPeerEmpty(),
+        limit=100,
+        hash=0,
+    ))
+    dialog_peers = [dialog.peer for dialog in dialogs.dialogs]
+    assert PeerChat(chat_id=-group.id) not in dialog_peers
+
+    with pytest.raises(PeerIdInvalid):
+        assert await client1.send_message(group.id, "test 3")
+

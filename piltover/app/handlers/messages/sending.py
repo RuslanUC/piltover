@@ -1632,7 +1632,7 @@ async def delete_history(request: DeleteHistory, user_id: int) -> AffectedHistor
 
     pts = await upd.delete_messages(user_id, messages)
 
-    if not offset_id:
+    if not offset_id and not request.just_clear:
         # TODO: delete for other users if request.revoke
         await Dialog.filter(owner_id=user_id, peer=peer).update(visible=False)
         if peer.type == PeerType.CHAT:
