@@ -9,6 +9,7 @@ from tg_secret import TelegramSecretClient, ChatRequestResult, SecretChat, ChatS
 from tg_secret.client_adapters.pyrogram_adapter import PyrogramClientAdapter
 
 from tests.client import TestClient
+from tests.types import ClientFactory
 
 
 class WaitForSecretEvent:
@@ -227,3 +228,26 @@ async def test_decline_secret_chat(exit_stack: AsyncExitStack) -> None:
     assert chat is not None
 
     assert await wait1.wait_for_chat_del(1)
+
+
+@pytest.mark.asyncio
+async def test_secret_chat_access_hash_different(client_with_auth: ClientFactory) -> None:
+    client1 = await client_with_auth(run=True)
+    client2 = await client_with_auth(run=True)
+
+    user2 = await client1.resolve_user(client2)
+
+    async with TelegramSecretClient(
+        PyrogramClientAdapter(client1), session_name="client1", in_memory=True,
+    ) as secret1:
+        chat1 = await secret1.request_encryption(user2.id)
+        chat1_raw = [chat async for chat in secret1.iter_chats()][0]
+        await chat1.delete()
+
+        chat2 = await secret1.request_encryption(user2.id)
+        chat2_raw = [chat async for chat in secret1.iter_chats()][0]
+        await chat2.delete()
+
+        assert chat1.id != chat2.id
+        assert chat1_raw.id != chat2_raw.id
+        assert chat1_raw.access_hash != chat2_raw.access_hash
