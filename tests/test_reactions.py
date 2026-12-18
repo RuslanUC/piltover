@@ -5,7 +5,7 @@ import pytest
 from pyrogram.emoji import THUMBS_UP, THUMBS_DOWN
 from pyrogram.raw.functions.messages import GetMessagesReactions
 from pyrogram.raw.types import Updates, UpdateMessageReactions, ReactionCount
-from pyrogram.raw.types.messages import AvailableReactionsNotModified
+from pyrogram.raw.types.messages import AvailableReactionsNotModified, AvailableReactions
 
 from piltover.app.app import args as app_args
 from piltover.tl.functions.messages import GetAvailableReactions
@@ -16,17 +16,18 @@ from tests.client import TestClient
 async def test_get_available_reactions_empty() -> None:
     async with TestClient(phone_number="123456789") as client:
         reactions = await client.invoke_p(GetAvailableReactions(hash=1))
+        assert isinstance(reactions, AvailableReactions)
         assert len(reactions.reactions) == 0
         assert reactions.hash == 0
 
         reactions = await client.invoke_p(GetAvailableReactions(hash=0))
-        assert isinstance(reactions, AvailableReactionsNotModified)
+        assert isinstance(reactions, AvailableReactions)
+        assert len(reactions.reactions) == 0
+        assert reactions.hash == 0
 
 
 reactions_files_dir = app_args.reactions_dir / "files"
-skip_reactions_test = pytest.mark.skipif(
-    not reactions_files_dir.exists(), reason="No reactions files available"
-)
+skip_reactions_test = pytest.mark.skipif(not reactions_files_dir.exists(), reason="No reactions files available")
 
 
 @skip_reactions_test

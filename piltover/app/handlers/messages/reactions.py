@@ -31,8 +31,11 @@ handler = MessageHandler("messages.reactions")
 async def get_available_reactions(request: GetAvailableReactions) -> AvailableReactions | AvailableReactionsNotModified:
     ids = cast(list[int], await Reaction.all().order_by("id").values_list("id", flat=True))
 
+    if not ids:
+        return AvailableReactions(hash=0, reactions=[])
+
     reactions_hash = telegram_hash(ids, 32)
-    if reactions_hash == request.hash:
+    if reactions_hash and reactions_hash == request.hash:
         return AvailableReactionsNotModified()
 
     cached = await Cache.obj.get(f"reactions-{reactions_hash}")
