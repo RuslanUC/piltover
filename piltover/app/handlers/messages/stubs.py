@@ -1,13 +1,13 @@
 from piltover.enums import ReqHandlerFlags
 from piltover.tl import WebPageEmpty, AttachMenuBots, EmojiKeywordsDifference, PeerSettings, TLObjectVector, \
-    MessageMediaEmpty
+    MessageMediaEmpty, ReceivedNotifyMessage
 from piltover.tl.base.channels import SponsoredMessageReportResult
 from piltover.tl.functions.channels import GetSponsoredMessages_133
 from piltover.tl.functions.messages import GetPeerSettings, GetQuickReplies, GetMessageEditData, \
     GetEmojiKeywordsLanguages, GetWebPage, GetTopReactions, GetAttachMenuBots, GetStickers, GetSuggestedDialogFilters, \
     GetSavedReactionTags, GetFeaturedStickers, GetFeaturedEmojiStickers, GetEmojiKeywords, GetWebPagePreview, \
     GetDefaultTagReactions, GetEmojiKeywordsDifference, GetAvailableEffects, GetSponsoredMessages, \
-    ReportSponsoredMessage, ViewSponsoredMessage, ClickSponsoredMessage
+    ReportSponsoredMessage, ViewSponsoredMessage, ClickSponsoredMessage, ReceivedMessages
 from piltover.tl.types.channels import SponsoredMessageReportResultReported
 from piltover.tl.types.messages import PeerSettings as MessagesPeerSettings, Reactions, SavedReactionTags, Stickers, \
     FeaturedStickers, MessageEditData, QuickReplies, AvailableEffects, SponsoredMessages, SponsoredMessagesEmpty, \
@@ -177,3 +177,8 @@ async def click_sponsored_message() -> bool:  # pragma: no cover
 @handler.on_request(ViewSponsoredMessage, ReqHandlerFlags.AUTH_NOT_REQUIRED)
 async def view_sponsored_message() -> bool:  # pragma: no cover
     return True
+
+
+@handler.on_request(ReceivedMessages, ReqHandlerFlags.BOT_NOT_ALLOWED | ReqHandlerFlags.AUTH_NOT_REQUIRED)
+async def received_messages() -> TLObjectVector[ReceivedNotifyMessage]:  # pragma: no cover
+    return TLObjectVector()
