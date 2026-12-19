@@ -76,7 +76,7 @@ dev = [
 ]
 test = [
     "faker>=40.18.0",
-    "pyrogram @ git+https://github.com/RuslanUC/pyrogram-exp.git@dfa6d714044c3ef00244743dff180f49eda81eab",
+    "pyrogram @ git+https://github.com/RuslanUC/pyrogram-exp.git@c9c935678287a58d86daecc958fd8edc51c0b969",
     "pytest>=9.0.3",
     "pytest-asyncio>=1.3.0",
     "pytest-cov>=7.1.0",
