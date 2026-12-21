@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-from pathlib import Path
 
 from loguru import logger
 from taskiq import TaskiqEvents, AsyncBroker, TaskiqState
@@ -17,11 +16,9 @@ class Gateway:
     PORT = 4430
 
     def __init__(
-            self, data_dir: Path, broker: AsyncBroker, message_broker: BaseMessageBroker, server_keys: Keys,
-            salt_key: bytes, host: str = HOST, port: int = PORT,
-    ):
-        self.data_dir = data_dir
-
+            self, broker: AsyncBroker, message_broker: BaseMessageBroker, server_keys: Keys, salt_key: bytes,
+            host: str = HOST, port: int = PORT,
+    ) -> None:
         self.host = host
         self.port = port
 

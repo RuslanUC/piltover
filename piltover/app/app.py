@@ -97,7 +97,6 @@ class PiltoverApp:
         message_broker = make_message_broker_from_config(broker)
 
         self._gateway = Gateway(
-            data_dir=data_dir,
             broker=broker,
             message_broker=message_broker,
             host=host,
