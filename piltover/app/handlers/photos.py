@@ -125,14 +125,18 @@ async def delete_photos(request: DeletePhotos, user: User) -> list[int]:
         return deleted
 
     async with in_transaction():
-        photos = await UserPhoto.select_for_update().filter(user=user, file_id__in=ids).values_list("id", "current")
+        photos = await UserPhoto.select_for_update().filter(
+            user=user, file_id__in=ids,
+        ).values_list("id", "file_id", "current")
         if not photos:
             return deleted
 
         actual_ids = []
+        deleted_file_ids = []
         need_new_current = False
-        for photo_id, current in photos:
+        for photo_id, file_id, current in photos:
             actual_ids.append(photo_id)
+            deleted_file_ids.append(file_id)
             need_new_current = need_new_current or current
 
         await UserPhoto.filter(id__in=actual_ids).delete()
@@ -144,7 +148,7 @@ async def delete_photos(request: DeletePhotos, user: User) -> list[int]:
             user.version += 1
             await user.save(update_fields=["version"])
 
-    deleted.extend(actual_ids)
+    deleted.extend(deleted_file_ids)
     await upd.update_user(user)
 
     return deleted
