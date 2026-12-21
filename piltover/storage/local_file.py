@@ -9,6 +9,11 @@ from loguru import logger
 from .base import BaseStorage, BaseStorageComponent, StorageType, StorageBuffer
 
 
+async def async_touch(path: Path) -> None:
+    async with aiofiles.open(path, "a"):
+        ...
+
+
 class LocalFileStorageComponent(BaseStorageComponent):
     def __init__(self, files_dir: Path, component_name: str) -> None:
         self._dir = files_dir / component_name
@@ -22,13 +27,13 @@ class LocalFileStorageComponent(BaseStorageComponent):
             file_name += f"-{suffix}"
         file_path = self._dir / file_name
 
-        if not file_path.exists():
+        try:
+            async with aiofiles.open(file_path, "rb") as f:
+                await f.seek(offset)
+                return await f.read(length)
+        except FileNotFoundError:
             logger.warning(f"Requested file {file_path} does not exist, even tho it should")
             return None
-
-        async with aiofiles.open(file_path, "rb") as f:
-            await f.seek(offset)
-            return await f.read(length)
 
     async def get_location(self, file_id: UUID, suffix: str | None = None) -> str:
         file_name = str(file_id)
@@ -79,7 +84,7 @@ class LocalFileStorage(BaseStorage):
             file_name += ".last"
 
         file_path = self._uploading_big_dir / file_name
-        file_path.touch(exist_ok=True)
+        await async_touch(file_path)
 
         async with aiofiles.open(file_path, "r+b") as f:
             if not is_last:
@@ -99,7 +104,7 @@ class LocalFileStorage(BaseStorage):
             file_name += f".part{part_id}"
 
         file_path = self._uploading_small_dir / file_name
-        file_path.touch(exist_ok=True)
+        await async_touch(file_path)
 
         async with aiofiles.open(file_path, "r+b") as f:
             await f.write(data)
