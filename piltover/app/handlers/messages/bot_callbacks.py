@@ -86,28 +86,28 @@ async def get_bot_callback_answer(request: GetBotCallbackAnswer, user_id: int) -
         if resp is None:
             raise ErrorRpc(error_code=400, error_message="BOT_RESPONSE_TIMEOUT")
         return resp
-    else:
-        ctx = request_ctx.get()
-        pubsub = ctx.worker.pubsub
 
-        query = await CallbackQuery.create(user_id=user_id, message=message_for_bot, data=request.data)
+    ctx = request_ctx.get()
+    pubsub = ctx.worker.pubsub
 
-        topic = f"bot-callback-query/{query.id}"
-        await pubsub.listen(topic, None)
-        await upd.bot_callback_query(cast(MessageRef, message_for_bot).content.author_id, query)
+    query = await CallbackQuery.create(user_id=user_id, message=message_for_bot, data=request.data)
 
-        result = await pubsub.listen(topic, 15)
-        if result is None:
-            await query.delete()
-            raise ErrorRpc(error_code=400, error_message="BOT_RESPONSE_TIMEOUT")
+    topic = f"bot-callback-query/{query.id}"
+    await pubsub.listen(topic, None)
+    await upd.bot_callback_query(cast(MessageRef, message_for_bot).content.author_id, query)
 
-        try:
-            answer = BotCallbackAnswer.read(BytesIO(result))
-        except InvalidConstructorException as e:
-            logger.opt(exception=e).warning("Failed to read bot callback answer")
-            raise ErrorRpc(error_code=400, error_message="BOT_RESPONSE_TIMEOUT")  # noqa: B904
+    result = await pubsub.listen(topic, 15)
+    if result is None:
+        await query.delete()
+        raise ErrorRpc(error_code=400, error_message="BOT_RESPONSE_TIMEOUT")
 
-        return answer
+    try:
+        answer = BotCallbackAnswer.read(BytesIO(result))
+    except InvalidConstructorException as e:
+        logger.opt(exception=e).warning("Failed to read bot callback answer")
+        raise ErrorRpc(error_code=400, error_message="BOT_RESPONSE_TIMEOUT")  # noqa: B904
+
+    return answer
 
 
 @handler.on_request(SetBotCallbackAnswer, ReqHandlerFlags.USER_NOT_ALLOWED | ReqHandlerFlags.DONT_FETCH_USER)
@@ -215,29 +215,29 @@ async def get_inline_bot_results(request: GetInlineBotResults, user_id: int) -> 
                 await InlineQueryResultItem.bulk_create(items)
 
         return await result.to_tl(items)
-    else:
-        ctx = request_ctx.get()
-        pubsub = ctx.worker.pubsub
 
-        await inline_query.save()
-        await inline_query.fetch_related("user")
+    ctx = request_ctx.get()
+    pubsub = ctx.worker.pubsub
 
-        topic = f"bot-inline-query/{inline_query.id}"
-        await pubsub.listen(topic, None)
-        await upd.bot_inline_query(bot, inline_query)
+    await inline_query.save()
+    await inline_query.fetch_related("user")
 
-        inline_result = await pubsub.listen(topic, 15)
-        if inline_result is None:
-            await inline_query.delete()
-            raise ErrorRpc(error_code=400, error_message="BOT_RESPONSE_TIMEOUT")
+    topic = f"bot-inline-query/{inline_query.id}"
+    await pubsub.listen(topic, None)
+    await upd.bot_inline_query(bot, inline_query)
 
-        try:
-            results = BotResults.read(BytesIO(inline_result))
-        except InvalidConstructorException as e:
-            logger.opt(exception=e).warning("Failed to read bot inline answer")
-            raise ErrorRpc(error_code=400, error_message="BOT_RESPONSE_TIMEOUT")  # noqa: B904
+    inline_result = await pubsub.listen(topic, 15)
+    if inline_result is None:
+        await inline_query.delete()
+        raise ErrorRpc(error_code=400, error_message="BOT_RESPONSE_TIMEOUT")
 
-        return results
+    try:
+        results = BotResults.read(BytesIO(inline_result))
+    except InvalidConstructorException as e:
+        logger.opt(exception=e).warning("Failed to read bot inline answer")
+        raise ErrorRpc(error_code=400, error_message="BOT_RESPONSE_TIMEOUT")  # noqa: B904
+
+    return results
 
 
 _DOCUMENT_RESULT_TYPES = {

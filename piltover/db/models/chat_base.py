@@ -252,7 +252,7 @@ class ChatBase(Model):
     def can_view_messages(self, participant: models.ChatParticipant | None) -> bool:
         if isinstance(self, models.Chat) and (participant is None or participant.left):
             return False
-        elif isinstance(self, models.Channel) and (participant is None or participant.left):
+        if isinstance(self, models.Channel) and (participant is None or participant.left):
             # TODO: check if channel is public - then allow
             return self.nojoin_allow_view
 

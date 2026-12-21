@@ -118,8 +118,7 @@ class Session:
     def _get_attr_or_element(obj: TLObject | list, field_name: str) -> TLObject | list:
         if isinstance(obj, list):
             return obj[int(field_name)]
-        else:
-            return getattr(obj, field_name)
+        return getattr(obj, field_name)
 
     async def enqueue(self, obj: TLObject, in_reply: bool) -> None:
         if self.client is None:

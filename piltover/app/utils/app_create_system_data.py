@@ -58,8 +58,7 @@ async def _upload_doc(data_dir: Path, base_dir: Path, idx: int, doc: dict, file_
     )
     if not created and system_obj.checksum == checksum and system_obj.our_file_id is not None:
         logger.info(f"File \"{doc['id']}\" already exists")
-        ret = await system_obj.our_file
-        return ret
+        return await system_obj.our_file
 
     stickerset = None
     sticker_pos = None

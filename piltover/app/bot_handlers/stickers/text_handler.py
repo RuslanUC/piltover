@@ -654,7 +654,7 @@ class Text(BotInteractionHandler[StickersBotState, StickersBotUserState]):
             )
             text, entities = _editsticker_send_emoji.format(current=sticker.sticker_alt)
             return await send_bot_message(peer, text, entities=entities)
-        elif media:
+        if media:
             return await _invalid_set_selected(peer, False)
 
         sel_short_name = content.message.strip()
@@ -720,7 +720,7 @@ class Text(BotInteractionHandler[StickersBotState, StickersBotUserState]):
             )
             text, entities = _editsticker_send_emoji.format(current=sticker.sticker_alt)
             return await send_bot_message(peer, text, entities=entities)
-        elif media:
+        if media:
             return await _invalid_set_selected(peer, False)
 
         sel_short_name = content.message.strip()

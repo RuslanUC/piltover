@@ -36,28 +36,28 @@ class SerializationUtils:
 
         if isinstance(value, primitives.Int):
             return value.__class__.write(value)
-        elif isinstance(value, float):
+        if isinstance(value, float):
             return primitives.Float.write(value)
-        elif isinstance(value, bool):
+        if isinstance(value, bool):
             return primitives.BOOL_TRUE if value else primitives.BOOL_FALSE
-        elif isinstance(value, bytes):
+        if isinstance(value, bytes):
             return primitives.Bytes.write(value)
-        elif isinstance(value, str):
+        if isinstance(value, str):
             return primitives.String.write(value)
-        elif isinstance(value, TLObject):
+        if isinstance(value, TLObject):
             return value.write(ctx)
-        elif isinstance(value, list) and not isinstance(value, primitives.Vector):
+        if isinstance(value, list) and not isinstance(value, primitives.Vector):
             if not value:
                 return primitives.EMPTY_VECTOR
             raise TypeError("Writing raw lists is not supported. Use primitives.Vector* types.")
-        elif isinstance(value, primitives.Vector):
+        if isinstance(value, primitives.Vector):
             if isinstance(value, primitives.TLObjectVector):
                 return value.write(ctx)
             return value.write()
-        elif isinstance(value, array):
+        if isinstance(value, array):
             return primitives.VECTOR + primitives.Int.write(len(value)) + value.tobytes()
-        else:
-            raise TypeError(f"Unknown type: {type(value)}")
+
+        raise TypeError(f"Unknown type: {type(value)}")
 
     @staticmethod
     def read(stream: BytesIO, type_: type[T]) -> T:
@@ -65,19 +65,19 @@ class SerializationUtils:
 
         if issubclass(type_, primitives.Int):
             return type_.read(stream)
-        elif issubclass(type_, float):
+        if issubclass(type_, float):
             return primitives.Float.read(stream)
-        elif issubclass(type_, bool):
+        if issubclass(type_, bool):
             return stream.read(4) == primitives.BOOL_TRUE
-        elif issubclass(type_, bytes):
+        if issubclass(type_, bytes):
             return primitives.Bytes.read(stream)
-        elif issubclass(type_, str):
+        if issubclass(type_, str):
             return primitives.String.read(stream)
-        elif issubclass(type_, TLObject):
+        if issubclass(type_, TLObject):
             return TLObject.read(stream)
-        elif issubclass(type_, list) and not issubclass(type_, primitives.Vector):
+        if issubclass(type_, list) and not issubclass(type_, primitives.Vector):
             raise TypeError("Reading raw lists is not supported. Use primitives.Vector* types.")
-        elif issubclass(type_, primitives.Vector):
+        if issubclass(type_, primitives.Vector):
             return type_.read(stream)
-        else:
-            raise TypeError(f"Unknown type: {type_}")
+
+        raise TypeError(f"Unknown type: {type_}")

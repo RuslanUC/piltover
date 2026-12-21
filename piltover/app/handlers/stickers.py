@@ -79,9 +79,9 @@ async def validate_png_webp(file: File, is_emoji: bool) -> None:
         dims = await get_image_dims(storage, file.physical_id)
         if dims is None:
             raise ErrorRpc(error_code=400, error_message="STICKER_PNG_NOPNG")
-        else:
-            file.width, file.height = dims
-            file.needs_save = True
+
+        file.width, file.height = dims
+        file.needs_save = True
 
     dims = (file.width, file.height)
 
@@ -828,9 +828,9 @@ async def toggle_sticker_sets(request: ToggleStickerSets, user_id: int) -> bool:
     for input_set in request.stickersets:
         if isinstance(input_set, InputStickerSetEmpty):
             continue
-        elif isinstance(input_set, InputStickerSetID):
+        if isinstance(input_set, InputStickerSetID):
             sets_q |= Q(set_id=input_set.id, set__access_hash=input_set.access_hash, set__deleted=False)
-        elif isinstance(input_set, InputStickerSetShortName):
+        if isinstance(input_set, InputStickerSetShortName):
             sets_q |= Q(set__short_name=input_set.short_name, set__deleted=False)
 
         # TODO: support other InputStickerSet* constructors

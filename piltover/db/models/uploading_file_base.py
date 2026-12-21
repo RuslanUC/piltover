@@ -33,10 +33,10 @@ class UploadingFileBase(Model):
     async def get_from_input(user_id: int, input_file: InputFile | InputFileBig) -> UploadingFileBase | None:
         if isinstance(input_file, InputFile):
             return await models.UploadingFileSmall.get_or_none(user_id=user_id, file_id=input_file.id)
-        elif isinstance(input_file, InputFileBig):
+        if isinstance(input_file, InputFileBig):
             return await models.UploadingFileBig.get_or_none(user_id=user_id, file_id=input_file.id)
-        else:
-            raise TypeError("Expected either InputFile or InputFileBig")
+
+        raise TypeError("Expected either InputFile or InputFileBig")
 
     async def finalize_upload(
             self, storage: BaseStorage, fallback_mime: str, attributes: list | None = None,

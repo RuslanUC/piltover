@@ -503,10 +503,9 @@ def telegram_hash(ids: Iterable[int | str], bits: Literal[32, 64]) -> int:
 
     if bits == 32:
         return ctypes.c_int32(result_hash).value
-    elif bits == 64:
+    if bits == 64:
         return ctypes.c_int64(result_hash).value
-    else:
-        raise Unreachable
+    raise Unreachable
 
 
 async def process_reply_markup(reply_markup: ReplyMarkup | None, user: User) -> ReplyMarkup | None:

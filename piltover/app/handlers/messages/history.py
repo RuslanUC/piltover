@@ -48,35 +48,35 @@ handler = MessageHandler("messages.history")
 def message_filter_to_query(filter_: MessagesFilterBase | None, peer: Peer | None, user_id: int) -> Q | None:
     if isinstance(filter_, InputMessagesFilterPinned):
         return Q(pinned=True)
-    elif isinstance(filter_, InputMessagesFilterDocument):
+    if isinstance(filter_, InputMessagesFilterDocument):
         return Q(content__media__type=MediaType.DOCUMENT)
-    elif isinstance(filter_, InputMessagesFilterPhotos):
+    if isinstance(filter_, InputMessagesFilterPhotos):
         return Q(content__media__type=MediaType.PHOTO)
-    elif isinstance(filter_, InputMessagesFilterPhotoVideo):
+    if isinstance(filter_, InputMessagesFilterPhotoVideo):
         return Q(content__media__type=MediaType.PHOTO) | Q(content__media__file__type=FileType.DOCUMENT_VIDEO)
-    elif isinstance(filter_, InputMessagesFilterVideo):
+    if isinstance(filter_, InputMessagesFilterVideo):
         return Q(content__media__file__type=FileType.DOCUMENT_VIDEO)
-    elif isinstance(filter_, InputMessagesFilterGif):
+    if isinstance(filter_, InputMessagesFilterGif):
         return Q(content__media__file__type=FileType.DOCUMENT_GIF)
-    elif isinstance(filter_, InputMessagesFilterVoice):
+    if isinstance(filter_, InputMessagesFilterVoice):
         return Q(content__media__file__type=FileType.DOCUMENT_VOICE)
-    elif isinstance(filter_, InputMessagesFilterMusic):
+    if isinstance(filter_, InputMessagesFilterMusic):
         return Q(content__media__file__type=FileType.DOCUMENT_AUDIO)
-    elif isinstance(filter_, (InputMessagesFilterRoundVoice, InputMessagesFilterRoundVideo)):
+    if isinstance(filter_, (InputMessagesFilterRoundVoice, InputMessagesFilterRoundVideo)):
         return (
                 Q(content__media__file__type=FileType.DOCUMENT_VOICE)
                 | Q(content__media__file__type=FileType.DOCUMENT_VIDEO_NOTE)
         )
-    elif isinstance(filter_, InputMessagesFilterUrl):
+    if isinstance(filter_, InputMessagesFilterUrl):
         # TODO: add `has_url` field to message that will be calculated only once time when sending/editing a message
         return (
                 Q(content__message__icontains="https://")
                 | Q(content__message__icontains="http://")
                 | Q(content__message__icontains="t.me/")
         )
-    elif isinstance(filter_, InputMessagesFilterChatPhotos):
+    if isinstance(filter_, InputMessagesFilterChatPhotos):
         return Q(content__type=MessageType.SERVICE_CHAT_EDIT_PHOTO)
-    elif isinstance(filter_, InputMessagesFilterMyMentions):
+    if isinstance(filter_, InputMessagesFilterMyMentions):
         if peer is None or peer.type not in (PeerType.CHAT, PeerType.CHANNEL):
             return Q(id=0)
 
@@ -90,13 +90,13 @@ def message_filter_to_query(filter_: MessagesFilterBase | None, peer: Peer | Non
         return Q(content_id__in=Subquery(
             MessageMention.filter(peer_q, user_id=user_id).values_list("message_id", flat=True)
         ))
-    elif isinstance(filter_, InputMessagesFilterContacts):
+    if isinstance(filter_, InputMessagesFilterContacts):
         return Q(content__media__type=MediaType.CONTACT)
-    elif isinstance(filter_, InputMessagesFilterGeo):
+    if isinstance(filter_, InputMessagesFilterGeo):
         return Q(content__media__type=MediaType.GEOPOINT)
-    elif isinstance(filter_, InputMessagesFilterPhoneCalls):
+    if isinstance(filter_, InputMessagesFilterPhoneCalls):
         return Q(content__type=MessageType.SERVICE_PHONE_CALL)
-    elif filter_ is not None and not isinstance(filter_, InputMessagesFilterEmpty):
+    if filter_ is not None and not isinstance(filter_, InputMessagesFilterEmpty):
         logger.warning(f"Unsupported filter: {filter_}")
         return Q(id=0)
 
@@ -1000,7 +1000,8 @@ async def set_history_ttl(request: SetHistoryTTL, user_id: int) -> Updates:
     old_value = 0
     if peer.type is PeerType.SELF:
         raise ErrorRpc(error_code=400, error_message="PEER_ID_INVALID")
-    elif peer.type is PeerType.USER:
+
+    if peer.type is PeerType.USER:
         if peer.user_ttl_period_days == ttl_days:
             raise ErrorRpc(error_code=400, error_message="CHAT_NOT_MODIFIED")
         opp_peer: Peer
@@ -1013,9 +1014,9 @@ async def set_history_ttl(request: SetHistoryTTL, user_id: int) -> Updates:
         participant = await peer.chat_or_channel.get_participant(user_id)
         if participant is None:
             raise ErrorRpc(error_code=403, error_message="CHAT_ADMIN_REQUIRED")
-        if peer.type is PeerType.CHAT and not (participant.is_admin or peer.chat.creator_id == user_id):  # noqa: SIM114
+        if peer.type is PeerType.CHAT and not (participant.is_admin or peer.chat.creator_id == user_id):
             raise ErrorRpc(error_code=403, error_message="CHAT_ADMIN_REQUIRED")
-        elif peer.type is PeerType.CHANNEL \
+        if peer.type is PeerType.CHANNEL \
                 and not peer.channel.admin_has_permission(participant, ChatAdminRights.CHANGE_INFO):
             raise ErrorRpc(error_code=403, error_message="CHAT_ADMIN_REQUIRED")
 

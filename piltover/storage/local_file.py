@@ -132,7 +132,7 @@ class LocalFileStorage(BaseStorage):
             if size > truncate_to_size:
                 await f_out.truncate(truncate_to_size)
                 return
-            elif size == truncate_to_size:
+            if size == truncate_to_size:
                 return
 
             if last_part_path.exists():

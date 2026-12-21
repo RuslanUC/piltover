@@ -227,8 +227,7 @@ async def send_encrypted(request: SendEncrypted | SendEncryptedService | SendEnc
         else:
             resp_file = file.to_tl()
         return SentEncryptedFile(date=int(update.date.timestamp()), file=resp_file)
-    else:
-        return SentEncryptedMessage(date=int(update.date.timestamp()))
+    return SentEncryptedMessage(date=int(update.date.timestamp()))
 
 
 @handler.on_request(ReceivedQueue, ReqHandlerFlags.BOT_NOT_ALLOWED | ReqHandlerFlags.DONT_FETCH_USER)

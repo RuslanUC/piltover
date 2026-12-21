@@ -373,7 +373,7 @@ def _resolve_reply_id(
 ) -> int | None:
     if isinstance(request, NEW_REPLY_TYPES) and isinstance(request.reply_to, InputReplyToMessage):
         return request.reply_to.reply_to_msg_id
-    elif isinstance(request, OLD_REPLY_TYPES) and request.reply_to_msg_id is not None:
+    if isinstance(request, OLD_REPLY_TYPES) and request.reply_to_msg_id is not None:
         return request.reply_to_msg_id
     return None
 
@@ -701,11 +701,11 @@ async def edit_message(request: EditMessage | EditMessage_133, user: User):
     new_has_media = request.media is not None and not isinstance(request.media, InputMediaEmpty)
     if content.media_id is None and not request.message and not request.schedule_date:
         raise ErrorRpc(error_code=400, error_message="MESSAGE_EMPTY")
-    elif content.media_id is None and new_has_media:
+    if content.media_id is None and new_has_media:
         raise ErrorRpc(error_code=400, error_message="MEDIA_PREV_INVALID")
-    elif content.media_id is not None and new_has_media and not isinstance(request.media, DocOrPhotoMedia): # noqa: SIM114
+    if content.media_id is not None and new_has_media and not isinstance(request.media, DocOrPhotoMedia):
         raise ErrorRpc(error_code=400, error_message="MEDIA_NEW_INVALID")
-    elif content.media_id is not None and request.media \
+    if content.media_id is not None and request.media \
             and content.media is not None and content.media.type not in (MediaType.DOCUMENT, MediaType.PHOTO):
         raise ErrorRpc(error_code=400, error_message="MEDIA_NEW_INVALID")
 
@@ -722,7 +722,7 @@ async def edit_message(request: EditMessage | EditMessage_133, user: User):
             and len(message_text) > APP_CONFIG.max_message_length \
             and not content.media_id:
         raise ErrorRpc(error_code=400, error_message="MESSAGE_TOO_LONG")
-    elif message_text is not None and len(message_text) > APP_CONFIG.max_caption_length and content.media_id:
+    if message_text is not None and len(message_text) > APP_CONFIG.max_caption_length and content.media_id:
         raise ErrorRpc(error_code=400, error_message="MEDIA_CAPTION_TOO_LONG")
     if content.author_id != user.id:
         raise ErrorRpc(error_code=403, error_message="MESSAGE_AUTHOR_REQUIRED")

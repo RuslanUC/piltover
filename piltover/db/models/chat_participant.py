@@ -50,7 +50,7 @@ class ChatParticipant(Model):
     def chat_or_channel(self) -> models.Chat | models.Channel:
         if self.chat_id is not None:
             return self.chat
-        elif self.channel_id is not None:
+        if self.channel_id is not None:
             return self.channel
 
         raise RuntimeError("Unreachable")
@@ -64,7 +64,7 @@ class ChatParticipant(Model):
     ) -> TLChatParticipant | ChatParticipantCreator | ChatParticipantAdmin:
         if self.user_id == chat_creator_id:
             return ChatParticipantCreator(user_id=self.user_id)
-        elif self.is_admin:
+        if self.is_admin:
             return ChatParticipantAdmin(
                 user_id=self.user_id, inviter_id=self.inviter_id, date=int(self.invited_at.timestamp()),
             )
@@ -82,7 +82,7 @@ class ChatParticipant(Model):
                 admin_rights=self.admin_rights.to_tl(),
                 rank=self.admin_rank or None,
             )
-        elif self.is_admin:
+        if self.is_admin:
             is_self = self.user_id == user_id
             return ChannelParticipantAdmin(
                 user_id=self.user_id,
@@ -94,7 +94,7 @@ class ChatParticipant(Model):
                 admin_rights=self.admin_rights.to_tl(),
                 can_edit=bool(self.admin_rights & ChatAdminRights.ADD_ADMINS),
             )
-        elif self.banned_rights:
+        if self.banned_rights:
             return ChannelParticipantBanned(
                 left=self.left,
                 peer=PeerUser(user_id=self.user_id),
@@ -102,7 +102,7 @@ class ChatParticipant(Model):
                 date=int(self.invited_at.timestamp()),
                 banned_rights=self.banned_rights.to_tl(),
             )
-        elif self.user_id == user_id:
+        if self.user_id == user_id:
             return ChannelParticipantSelf(
                 user_id=self.user_id,
                 inviter_id=self.inviter_id,

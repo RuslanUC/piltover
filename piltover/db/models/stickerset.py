@@ -74,15 +74,15 @@ class Stickerset(Model):
         prefix = f"{prefix}__" if prefix is not None else ""
         if input_set is None or isinstance(input_set, InputStickerSetEmpty):
             return None
-        elif isinstance(input_set, InputStickerSetID):
+        if isinstance(input_set, InputStickerSetID):
             if not cls.check_access_hash(user_id, auth_id, input_set.id, input_set.access_hash):
                 return None
             return Q(**{
                 f"{prefix}id": input_set.id, f"{prefix}deleted": False,
             })
-        elif isinstance(input_set, InputStickerSetShortName):
+        if isinstance(input_set, InputStickerSetShortName):
             return Q(**{f"{prefix}short_name": input_set.short_name, f"{prefix}deleted": False})
-        elif isinstance(input_set, InputStickerSetDice):
+        if isinstance(input_set, InputStickerSetDice):
             if input_set.emoticon not in EMOTICON_TO_DICE_ENUM:
                 logger.warning(
                     "Invalid sticker set dice: {emoticon!r}, not in {valid}",
@@ -91,7 +91,7 @@ class Stickerset(Model):
                 return None
             dice_type = EMOTICON_TO_DICE_ENUM[input_set.emoticon]
             return Q(**{f"{prefix}official_type": dice_type, f"{prefix}deleted": False})
-        elif type(input_set) in OFFICIAL_TL_SET_TO_ENUM:
+        if type(input_set) in OFFICIAL_TL_SET_TO_ENUM:
             official_type = OFFICIAL_TL_SET_TO_ENUM[type(input_set)]
             return Q(**{f"{prefix}official_type": official_type, f"{prefix}deleted": False})
 

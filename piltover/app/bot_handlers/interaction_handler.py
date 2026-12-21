@@ -53,6 +53,7 @@ class SimpleHandler[StateEnumT: IntEnum, StateT: BotUserStateBase](HandlerBase[S
             await state.update_state(self._set_state, None)
         if self._send_message is not None and self._respond_text is not None:
             return await self._send_message(peer, self._respond_text, entities=self._respond_entities)
+        return None
 
 
 class PendingHandler[StateEnumT: IntEnum]:
@@ -243,6 +244,8 @@ class BotInteractionHandler[StateEnumT: IntEnum, StateT: BotUserStateBase]:
         if key in self._commands_registry:
             return await self._commands_registry[key](peer, message, None)
 
+        return None
+
     async def handle_text(self, peer: Peer, message: MessageRef) -> MessageRef | None:
         state = None
         if self.state_cls is not None:
@@ -251,3 +254,5 @@ class BotInteractionHandler[StateEnumT: IntEnum, StateT: BotUserStateBase]:
         state_step = state.state if state is not None else None
         if state_step in self._text_registry:
             return await self._text_registry[state_step](peer, message, state)
+
+        return None

@@ -59,7 +59,7 @@ class InlineQueryResultItem(Model):
                 photo=self.photo.to_tl_photo(),
                 send_message=send_message,
             )
-        elif self.document:
+        if self.document:
             return BotInlineMediaResult(
                 id=self.item_id,
                 type_=self.type.value,
@@ -68,12 +68,12 @@ class InlineQueryResultItem(Model):
                 description=self.description,
                 send_message=send_message,
             )
-        else:
-            return BotInlineResult(
-                id=self.item_id,
-                type_=self.type.value,
-                title=self.title,
-                description=self.description,
-                url=self.url,
-                send_message=send_message,
-            )
+
+        return BotInlineResult(
+            id=self.item_id,
+            type_=self.type.value,
+            title=self.title,
+            description=self.description,
+            url=self.url,
+            send_message=send_message,
+        )

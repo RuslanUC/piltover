@@ -240,11 +240,11 @@ async def resolve_input_chat_photo(
 ) -> File | None:
     if isinstance(photo, InputChatPhotoEmpty):
         return None
-    elif isinstance(photo, InputChatPhoto):
+    if isinstance(photo, InputChatPhoto):
         if not await Peer.filter(owner_id=user_id, chat__photo_id=photo.id).exists():
             raise ErrorRpc(error_code=400, error_message="PHOTO_INVALID")
         return await File.get_or_none(id=photo.id)
-    elif isinstance(photo, (InputChatUploadedPhoto, InputChatUploadedPhoto_133)):
+    if isinstance(photo, (InputChatUploadedPhoto, InputChatUploadedPhoto_133)):
         if not isinstance(photo.file, (InputFile, InputFileBig)):
             raise ErrorRpc(error_code=400, error_message="INPUT_FILE_INVALID")
         uploaded_file = await UploadingFileBase.get_from_input(user_id, photo.file)
@@ -254,11 +254,7 @@ async def resolve_input_chat_photo(
             raise ErrorRpc(error_code=400, error_message="INPUT_FILE_INVALID")
 
         storage = request_ctx.get().storage
-        file = await uploaded_file.finalize_upload(
-            storage, "image/png", file_type=FileType.PHOTO, profile_photo=True,
-        )
-
-        return file
+        return await uploaded_file.finalize_upload(storage, "image/png", file_type=FileType.PHOTO, profile_photo=True)
 
     raise ErrorRpc(error_code=400, error_message="CHAT_NOT_MODIFIED")
 
@@ -502,8 +498,8 @@ async def toggle_no_forwards(request: ToggleNoForwards, user_id: int) -> Updates
             new=b"\x01" if request.enabled else b"\x00",
         )
         return await upd.update_channel(chat_or_channel)
-    else:
-        return await upd.update_chat(chat_or_channel)
+
+    return await upd.update_chat(chat_or_channel)
 
 
 @handler.on_request(EditChatDefaultBannedRights, ReqHandlerFlags.DONT_FETCH_USER)
@@ -535,8 +531,7 @@ async def edit_chat_default_banned_rights(request: EditChatDefaultBannedRights, 
             new=new_banned_rights,
         )
         return await upd.update_channel(chat_or_channel)
-    else:
-        return await upd.update_chat_default_banned_rights(chat_or_channel)
+    return await upd.update_chat_default_banned_rights(chat_or_channel)
 
 
 @handler.on_request(MigrateChat, ReqHandlerFlags.BOT_NOT_ALLOWED | ReqHandlerFlags.DONT_FETCH_USER)

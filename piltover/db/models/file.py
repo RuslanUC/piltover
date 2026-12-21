@@ -210,11 +210,10 @@ class File(Model):
     def _make_hash_and_ref(self) -> tuple[int, bytes]:
         if self.constant_access_hash is None or self.constant_file_ref is None:
             return -1, FileReferencePayload(file_id=self.id, created_at=0).write()
-        else:
-            return (
-                self.constant_access_hash,
-                self.CONST_FILE_REF_ID_BYTES + Long.write(self.id) + self.constant_file_ref.bytes
-            )
+        return (
+            self.constant_access_hash,
+            self.CONST_FILE_REF_ID_BYTES + Long.write(self.id) + self.constant_file_ref.bytes
+        )
 
     def to_tl_document(self) -> TLDocument:
         access_hash, file_ref = self._make_hash_and_ref()
@@ -323,17 +322,17 @@ class File(Model):
     def to_chat_banned_right(self) -> ChatBannedRights | None:
         if self.type is FileType.DOCUMENT_GIF:
             return ChatBannedRights.SEND_GIFS
-        elif self.type is FileType.DOCUMENT_VIDEO:
+        if self.type is FileType.DOCUMENT_VIDEO:
             return ChatBannedRights.SEND_VIDEOS
-        elif self.type is FileType.DOCUMENT_AUDIO:
+        if self.type is FileType.DOCUMENT_AUDIO:
             return ChatBannedRights.SEND_AUDIOS
-        elif self.type is FileType.DOCUMENT_VOICE:
+        if self.type is FileType.DOCUMENT_VOICE:
             return ChatBannedRights.SEND_VOICES
-        elif self.type is FileType.DOCUMENT_VIDEO_NOTE:
+        if self.type is FileType.DOCUMENT_VIDEO_NOTE:
             return ChatBannedRights.SEND_ROUNDVIDEOS
-        elif self.type is FileType.DOCUMENT_STICKER:
+        if self.type is FileType.DOCUMENT_STICKER:
             return ChatBannedRights.SEND_STICKERS
-        elif self.type is FileType.DOCUMENT_EMOJI:
+        if self.type is FileType.DOCUMENT_EMOJI:
             return None
-        else:
-            return ChatBannedRights.SEND_DOCS
+
+        return ChatBannedRights.SEND_DOCS

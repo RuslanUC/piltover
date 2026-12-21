@@ -145,7 +145,11 @@ async def new_account_last_name_handler(message: Message, state: FSMContext) -> 
             text="Share your phone number with bot and it will be used to create new account.",
             reply_markup=_make_phone_number_kbd(),
         )
-        return
+    elif policy == "user-provided":
+        await message.answer(
+            text="Send phone number that will be used for new account.",
+            reply_markup=_make_phone_number_kbd(),
+        )
     elif policy == "random":
         for _ in range(3):
             random_number = random.randint(0, 9999999)
@@ -161,12 +165,7 @@ async def new_account_last_name_handler(message: Message, state: FSMContext) -> 
             return
 
         await state.update_data(phone_number=random_phone)
-    elif policy == "user-provided":
-        await message.answer(
-            text="Send phone number that will be used for new account.",
-            reply_markup=_make_phone_number_kbd(),
-        )
-        return
+        await _create_new_user(message, state)
     else:
         await message.answer(
             text=(
@@ -178,9 +177,6 @@ async def new_account_last_name_handler(message: Message, state: FSMContext) -> 
             reply_markup=MAIN_KEYBOARD,
         )
         await state.clear()
-        return
-
-    await _create_new_user(message, state)
 
 
 @dp.message(BotState.phone_number)

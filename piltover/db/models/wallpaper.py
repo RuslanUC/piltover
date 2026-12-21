@@ -71,12 +71,12 @@ class Wallpaper(Model):
             if not cls.check_access_hash(user_id, auth_id, wp.id, wp.access_hash):
                 return None
             return Q(id=wp.id)
-        elif isinstance(wp, InputWallPaperNoFile):
+        if isinstance(wp, InputWallPaperNoFile):
             return Q(id=wp.id, document=None)
-        elif isinstance(wp, InputWallPaperSlug):
+        if isinstance(wp, InputWallPaperSlug):
             return Q(slug=wp.slug)
-        else:
-            raise Unreachable
+
+        raise Unreachable
 
     @staticmethod
     def make_access_hash(user: int, auth: int, wallpaper: int) -> int:

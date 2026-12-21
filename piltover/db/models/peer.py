@@ -350,7 +350,7 @@ class Peer(Model):
             peer.user = self.owner
             peer.owner = self.user
             return [peer]
-        elif self.type is PeerType.CHAT:
+        if self.type is PeerType.CHAT:
             return await Peer.filter(owner_id__not=self.owner_id, chat_id=self.chat_id)
 
         return []
@@ -397,7 +397,7 @@ class Peer(Model):
     def chat_or_channel(self) -> models.ChatBase:
         if self.type is PeerType.CHAT:
             return self.chat
-        elif self.type is PeerType.CHANNEL:
+        if self.type is PeerType.CHANNEL:
             return self.channel
 
         raise RuntimeError(f".chat_or_channel called on peer with type {self.type}")
@@ -441,12 +441,12 @@ class Peer(Model):
 
         if Peer.input_is_self(user_id, input_user):
             return peer_query.get(user_id=user_id)
-        elif isinstance(input_user, (InputUser, InputPeerUser)):
+        if isinstance(input_user, (InputUser, InputPeerUser)):
             if not models.User.check_access_hash(user_id, auth_id, input_user.user_id, input_user.access_hash):
                 raise ErrorRpc(error_code=400, error_message="PEER_ID_INVALID")
             return peer_query.get(user_id=input_user.user_id)
-        else:
-            raise ErrorRpc(error_code=400, error_message=error_message)
+
+        raise ErrorRpc(error_code=400, error_message=error_message)
 
     def tup(self) -> tuple[PeerType, int]:
         return self.type, self.target_id_raw()

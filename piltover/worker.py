@@ -183,16 +183,14 @@ class Worker(MessageHandler):
 
         if isinstance(self.broker.result_backend, InmemoryResultBackend):
             return response
-        else:
-            return response.write().hex()
+        return response.write().hex()
 
     def _err_response_internal(self, code: int, message: str) -> RpcError | str:
         response = RpcError(error_code=code, error_message=message)
 
         if isinstance(self.broker.result_backend, InmemoryResultBackend):
             return response
-        else:
-            return response.write().hex()
+        return response.write().hex()
 
     async def _handle_tl_rpc(self, call_hex: str) -> RpcResponse | str:
         with measure_time("read CallRpc"):
@@ -212,7 +210,7 @@ class Worker(MessageHandler):
         # TODO: send this error from gateway
         if call.is_bot and handler.bots_not_allowed:
             return self._err_response(req_message_id, 400, "BOT_METHOD_INVALID")
-        elif not call.is_bot and handler.users_not_allowed:
+        if not call.is_bot and handler.users_not_allowed:
             return self._err_response(req_message_id, 400, "USER_BOT_REQUIRED")
 
         user = None
@@ -274,8 +272,7 @@ class Worker(MessageHandler):
 
         if isinstance(self.broker.result_backend, InmemoryResultBackend):
             return response
-        else:
-            return response.write().hex()
+        return response.write().hex()
 
     async def _handle_tl_rpc_internal(self, call: str) -> Any:
         with measure_time("read CallRpc"):
@@ -316,5 +313,4 @@ class Worker(MessageHandler):
 
         if isinstance(self.broker.result_backend, InmemoryResultBackend):
             return result
-        else:
-            return result.write().hex()
+        return result.write().hex()

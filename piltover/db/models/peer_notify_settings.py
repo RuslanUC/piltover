@@ -101,11 +101,11 @@ class PeerNotifySettings(Model):
             # TODO: just fetch peer, dont prefetch users/chat/channel
             peer = await models.Peer.from_input_peer_raise(user_id, notify_peer.peer)
             return peer, None
-        elif isinstance(notify_peer, InputNotifyUsers):
+        if isinstance(notify_peer, InputNotifyUsers):
             return None, NotifySettingsNotPeerType.USERS
-        elif isinstance(notify_peer, InputNotifyChats):
+        if isinstance(notify_peer, InputNotifyChats):
             return None, NotifySettingsNotPeerType.CHATS
-        elif isinstance(notify_peer, InputNotifyBroadcasts):
+        if isinstance(notify_peer, InputNotifyBroadcasts):
             return None, NotifySettingsNotPeerType.CHANNELS
-        else:
-            raise ErrorRpc(error_code=400, error_message="PEER_ID_NOT_SUPPORTED")
+
+        raise ErrorRpc(error_code=400, error_message="PEER_ID_NOT_SUPPORTED")

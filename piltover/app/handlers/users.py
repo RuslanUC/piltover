@@ -208,5 +208,4 @@ async def get_users(request: GetUsers, user_id: int):
 
     if users:
         return TLObjectVector(await User.to_tl_bulk(users))
-    else:
-        return TLObjectVector()
+    return TLObjectVector()

@@ -191,8 +191,14 @@ extend-select = [
     "UP",  # pyupgrade
     "B",
     "S101",
+    "S102",
+    "S307",
     "C4",
+    "A",
+    # "T",  # TODO: re-enable
+    "RET",
 ]
+
 [tool.ruff.lint.per-file-ignores]
 "**/__init__.py" = ["F401"]  # re-exports with __all__ missing
 "piltover/tl/all.py" = ["F401"]  # generated

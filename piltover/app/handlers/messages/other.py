@@ -23,7 +23,8 @@ async def set_typing(request: SetTyping, user: User) -> bool:
     peer_type, peer_target_id = Peer.type_and_id_from_input_raise(user.id, request.peer)
     if peer_type is PeerType.SELF:
         return True
-    elif peer_type is PeerType.USER:
+
+    if peer_type is PeerType.USER:
         await SessionManager.send(
             upd.UpdatesWithDefaults(
                 updates=[UpdateUserTyping(user_id=user.id, action=request.action)],

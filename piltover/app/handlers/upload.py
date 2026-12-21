@@ -230,8 +230,7 @@ async def get_file(request: GetFile, user_id: int) -> TLFile:
     if file is None:
         if isinstance(location, InputStickerSetThumb):
             raise ErrorRpc(error_code=400, error_message="LOCATION_INVALID")
-        else:
-            raise ErrorRpc(error_code=400, error_message="FILE_REFERENCE_EXPIRED", reason="file is None")
+        raise ErrorRpc(error_code=400, error_message="FILE_REFERENCE_EXPIRED", reason="file is None")
 
     if request.offset >= file.size:
         return TLFile(type_=FilePartial(), mtime=int(time()), bytes_=b"")

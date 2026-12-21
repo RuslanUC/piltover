@@ -77,6 +77,7 @@ class Client:
         uniq_id = (auth_key_id, session_id)
         if uniq_id in self.active_sessions:
             return self.active_sessions[uniq_id]
+        return None
 
     def _get_session(self, session_id: int, auth_data: AuthData) -> tuple[Session, bool]:
         if (cached := self._get_cached_session(auth_data.auth_key_id, session_id)) is not None:

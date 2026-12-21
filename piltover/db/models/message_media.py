@@ -32,14 +32,14 @@ class MessageMedia(Model):
                 spoiler=self.spoiler,
                 document=self.file.to_tl_document(),
             )
-        elif self.type is MediaType.PHOTO:
+        if self.type is MediaType.PHOTO:
             return MessageMediaPhoto(
                 spoiler=self.spoiler,
                 photo=self.file.to_tl_photo(),
             )
-        elif self.type is MediaType.POLL:
+        if self.type is MediaType.POLL:
             raise ValueError("POLL media is not supported in _to_tl_sync")
-        elif self.type is MediaType.CONTACT:
+        if self.type is MediaType.CONTACT:
             if self.static_data is None:
                 logger.warning("Expected \"static_data\" to be non-null for contact media type")
                 return MessageMediaUnsupported()
@@ -50,7 +50,7 @@ class MessageMedia(Model):
                 return MessageMediaUnsupported()
 
             return contact
-        elif self.type is MediaType.GEOPOINT:
+        if self.type is MediaType.GEOPOINT:
             if self.static_data is None:
                 logger.warning("Expected \"static_data\" to be non-null for geo media type")
                 return MessageMediaUnsupported()
@@ -61,7 +61,7 @@ class MessageMedia(Model):
                 return MessageMediaUnsupported()
 
             return geo
-        elif self.type is MediaType.DICE:
+        if self.type is MediaType.DICE:
             if self.static_data is None:
                 logger.warning("Expected \"static_data\" to be non-null for dice media type")
                 return MessageMediaUnsupported()
@@ -124,11 +124,11 @@ class MessageMedia(Model):
         media_type = self.type
         if media_type is MediaType.PHOTO:
             return ChatBannedRights.SEND_PHOTOS
-        elif media_type is MediaType.POLL:
+        if media_type is MediaType.POLL:
             return ChatBannedRights.SEND_POLLS
-        elif media_type in (MediaType.DICE, MediaType.GEOPOINT, MediaType.CONTACT):
+        if media_type in (MediaType.DICE, MediaType.GEOPOINT, MediaType.CONTACT):
             return None
-        elif media_type is MediaType.DOCUMENT and self.file is not None:
+        if media_type is MediaType.DOCUMENT and self.file is not None:
             return self.file.to_chat_banned_right()
 
         return ChatBannedRights.NONE

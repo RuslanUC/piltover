@@ -685,7 +685,7 @@ async def delete_account(request: DeleteAccount, user_id: int) -> bool:
     if password.modified_at > (datetime.now(UTC) - timedelta(days=7)):
         await _delete_account(user_id)
         return True
-    elif request.password is not None:
+    if request.password is not None:
         await check_password_internal(password, request.password)
         await _delete_account(user_id)
         return True

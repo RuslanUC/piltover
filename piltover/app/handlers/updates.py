@@ -172,15 +172,14 @@ async def get_difference(request: GetDifference | GetDifference_133, user_id: in
             users=users,
             state=await get_state_internal(user_id),
         )
-    else:
-        return DifferenceSlice(
-            new_messages=new_messages,
-            new_encrypted_messages=new_secret_messages,
-            other_updates=other_updates,
-            chats=[*chats, *channels],
-            users=users,
-            intermediate_state=await get_state_internal(user_id, new_updates[-1].pts),
-        )
+    return DifferenceSlice(
+        new_messages=new_messages,
+        new_encrypted_messages=new_secret_messages,
+        other_updates=other_updates,
+        chats=[*chats, *channels],
+        users=users,
+        intermediate_state=await get_state_internal(user_id, new_updates[-1].pts),
+    )
 
 
 @handler.on_request(GetChannelDifference, ReqHandlerFlags.DONT_FETCH_USER)

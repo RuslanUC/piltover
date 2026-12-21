@@ -26,8 +26,7 @@ class IntFlagFieldInstance(tortoise.fields.BigIntField):
         self.enum_type = enum_type
 
     def to_python_value(self, value: int | None) -> IntFlag | None:
-        value = self.enum_type(value) if value is not None else None
-        return value
+        return self.enum_type(value) if value is not None else None
 
     def to_db_value(self, value: IntFlag | int | None, instance: type[tortoise.Model] | tortoise.Model) -> int | None:
         if isinstance(value, IntFlag):
@@ -52,11 +51,11 @@ class DatetimeToUnixPika(PypikaFunction):
 
         if ctx.dialect is Dialects.MYSQL:
             return f"UNIX_TIMESTAMP({args})"
-        elif ctx.dialect is Dialects.SQLITE:
+        if ctx.dialect is Dialects.SQLITE:
             return f"CAST(strftime('%s', {args}) AS INT)"
-        elif ctx.dialect is Dialects.POSTGRESQL:
+        if ctx.dialect is Dialects.POSTGRESQL:
             return f"DATE_PART('epoch', {args})"
-        elif ctx.dialect is Dialects.MSSQL:
+        if ctx.dialect is Dialects.MSSQL:
             return f"DATEDIFF(SECOND, '1970-01-01', {args})"
 
         raise RuntimeError(f"Dialect {ctx.dialect!r} is not supported!")

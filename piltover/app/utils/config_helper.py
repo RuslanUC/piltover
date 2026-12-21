@@ -22,15 +22,15 @@ def make_broker_from_config() -> AsyncBroker:
     rabbitmq_address = SYSTEM_CONFIG.rabbitmq_address
     redis_address = SYSTEM_CONFIG.redis_address
 
-    if not REMOTE_BROKER_SUPPORTED or rabbitmq_address is None or redis_address is None:
+    if AioPikaBroker is None or RedisAsyncResultBackend is None or rabbitmq_address is None or redis_address is None:
         logger.info("Using InMemoryBroker for taskiq")
         return InMemoryBroker(
             max_async_tasks=128,
             cast_types=False,
         ).with_result_backend(FasterInmemoryResultBackend())
-    else:
-        logger.info("Using AioPikaBroker + RedisAsyncResultBackend for taskiq")
-        return AioPikaBroker(rabbitmq_address).with_result_backend(RedisAsyncResultBackend(redis_address))
+
+    logger.info("Using AioPikaBroker + RedisAsyncResultBackend for taskiq")
+    return AioPikaBroker(rabbitmq_address).with_result_backend(RedisAsyncResultBackend(redis_address))
 
 
 def make_message_broker_from_config(broker: AsyncBroker | None) -> BaseMessageBroker:
