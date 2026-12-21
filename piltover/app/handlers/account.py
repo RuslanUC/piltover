@@ -575,7 +575,8 @@ async def _create_sent_code(
         user_id=user_id,
     )
 
-    print(f"Code: {code.code}")
+    if APP_CONFIG.dangerous_print_auth_codes:
+        print(f"Code: {code.code}")
 
     return TLSentCode(
         type_=SentCodeTypeSms(length=5),

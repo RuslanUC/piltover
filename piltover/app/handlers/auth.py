@@ -76,10 +76,8 @@ async def _send_or_resend_code(phone_number: str, code_hash: str | None) -> TLSe
             code.expires_at = SentCode.gen_expires_at()
             await code.save(update_fields=["code", "hash", "expires_at"])
 
-    logger.trace(
-        f"Code info: id={code.id!r}, phone_number={code.phone_number!r}, code={code.code!r}, hash={code.hash!r}"
-    )
-    print(f"Code: {code.code}")
+    if APP_CONFIG.dangerous_print_auth_codes:
+        print(f"Code: {code.code}")
 
     resp = TLSentCode(
         type_=SentCodeTypeSms(length=5),

@@ -45,7 +45,9 @@ async def send_code(request: SendCode, user_id: int) -> SentCode:
         return resp
 
     webauth = await WebAuthorization.create(phone_number=request.phone_number, hash=random_hash.hex())
-    print(f"Password: {webauth.password}")
+
+    if APP_CONFIG.dangerous_print_auth_codes:
+        print(f"Password: {webauth.password}")
 
     peer_system, _ = await Peer.get_or_create(owner=target_user, user_id=user_id, defaults={"type": PeerType.USER})
     message, = await MessageRef.create_for_peer(

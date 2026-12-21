@@ -80,6 +80,9 @@ max_bots_per_user = 24
 # How much time should pass before username removed by one user/channel can be claimed by other users/channels.
 # Set to 0 or any negative value to disable username change protection
 username_change_protection_seconds = 1800  # 60 * 30
+# Print login codes (app sign in codes and web login password) to stdout.
+# This is basically the only way to receive codes (apart from Telegram integration bot).
+dangerous_print_auth_codes = true
 
 #[app.gifs]
 # Gifs search provider. Currently supported: klipy.

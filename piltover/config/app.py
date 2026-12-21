@@ -54,6 +54,7 @@ class _AppConfig(BaseModel):
     channel_delete_history_min_id_threshold: int = 1000
     max_bots_per_user: int = 24
     username_change_protection_seconds: int = 1800
+    dangerous_print_auth_codes: bool = False
 
     gifs: _Gifs | None = None
 
