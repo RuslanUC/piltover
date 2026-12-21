@@ -89,12 +89,7 @@ async def test_change_channel_photo(channel_with_clients: ChannelWithClientsFact
 
     assert channel.photo is None
 
-    photo = Image.new(mode="RGB", size=(256, 256), color=PHOTO_COLOR)
-    photo_file = BytesIO()
-    setattr(photo_file, "name", "photo.png")
-    photo.save(photo_file, format="PNG")
-
-    await client.set_chat_photo(channel.id, photo=photo_file)
+    await client.set_chat_photo(channel.id, photo=client.make_image(256, PHOTO_COLOR, "photo.png"))
     await client.expect_update(UpdateChannel)
     channel = await client.get_chat(channel.id)
     assert channel.photo is not None

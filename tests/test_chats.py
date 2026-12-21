@@ -52,12 +52,7 @@ async def test_change_chat_photo() -> None:
         group = await client.create_group("idk", [])
         assert group.photo is None
 
-        photo = Image.new(mode="RGB", size=(256, 256), color=PHOTO_COLOR)
-        photo_file = BytesIO()
-        setattr(photo_file, "name", "photo.png")
-        photo.save(photo_file, format="PNG")
-
-        await client.set_chat_photo(group.id, photo=photo_file)
+        await client.set_chat_photo(group.id, photo=client.make_image(256, PHOTO_COLOR, "photo.png"))
         group = await client.get_chat(group.id)
         assert group.photo is not None
 

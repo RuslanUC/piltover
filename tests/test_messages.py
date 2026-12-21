@@ -880,9 +880,7 @@ _test_get_search_results_calendar_dates = [
 
 
 async def _make_test_get_search_results_calendar_data(client: TestClient) -> list[int]:
-    photo_file = BytesIO()
-    Image.new(mode="RGB", size=(256, 256), color=(255, 255, 255)).save(photo_file, format="PNG")
-    setattr(photo_file, "name", "photo.png")
+    photo_file = client.make_image(256, (255, 255 ,255), "photo.png")
 
     messages = [
         await client.send_message("me", "test message no photo"),

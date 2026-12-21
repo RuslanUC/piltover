@@ -118,12 +118,7 @@ async def test_create_stickerset(client_with_auth: ClientFactory) -> None:
 async def test_create_stickerset_name_occupied(exit_stack: AsyncExitStack) -> None:
     await exit_stack.enter_async_context(client := TestClient(phone_number="123456789"))
 
-    sticker = Image.new(mode="RGB", size=(512, 512), color=PHOTO_COLOR)
-    sticker_file = BytesIO()
-    setattr(sticker_file, "name", "sticker.png")
-    sticker.save(sticker_file, format="PNG")
-
-    sticker = await _make_input_stickerset_item(client, sticker_file, "👍")
+    sticker = await _make_input_stickerset_item(client, client.make_image(512, PHOTO_COLOR, "sticker.png"), "👍")
     stickerset: MessagesStickerSet = await client.invoke(CreateStickerSet(
         user_id=InputUserSelf(),
         title="Test stickerset",
@@ -150,12 +145,7 @@ async def test_create_stickerset_invalid_png_dims(exit_stack: AsyncExitStack) ->
             (512, 513),
             (513, 512),
     ):
-        sticker = Image.new(mode="RGB", size=dims, color=PHOTO_COLOR)
-        sticker_file = BytesIO()
-        setattr(sticker_file, "name", "sticker.png")
-        sticker.save(sticker_file, format="PNG")
-
-        sticker = await _make_input_stickerset_item(client, sticker_file, "👍")
+        sticker = await _make_input_stickerset_item(client, client.make_image(dims, PHOTO_COLOR, "sticker.png"), "👍")
         with pytest.raises(StickerPngDimensions):
             await client.invoke(CreateStickerSet(
                 user_id=InputUserSelf(),

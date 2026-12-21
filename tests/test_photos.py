@@ -25,24 +25,13 @@ MULTIPLE_PHOTO_COLORS = [
 ]
 
 
-def make_png(color: tuple[int, int, int] = PHOTO_COLOR, filename: str = "photo.png") -> BytesIO:
-    photo = Image.new(mode="RGB", size=(256, 256), color=color)
-    photo_file = BytesIO()
-    setattr(photo_file, "name", filename)
-    photo.save(photo_file, format="PNG")
-
-    return photo_file
-
-
 @pytest.mark.asyncio
 async def test_set_profile_photo() -> None:
     async with TestClient(phone_number="123456789") as client:
-        photo_file = make_png()
-
         me = await client.get_me()
         assert me.photo is None
 
-        assert await client.set_profile_photo(photo=photo_file)
+        assert await client.set_profile_photo(photo=client.make_image(256, PHOTO_COLOR, "photo.png"))
 
         me = await client.get_me()
         assert me.photo is not None
@@ -58,7 +47,7 @@ async def test_set_multiple_profile_photos(exit_stack: AsyncExitStack) -> None:
     client: TestClient = await exit_stack.enter_async_context(TestClient(phone_number="123456789"))
 
     for color in MULTIPLE_PHOTO_COLORS:
-        assert await client.set_profile_photo(photo=make_png(color))
+        assert await client.set_profile_photo(photo=client.make_image(256, color, "photo.png"))
 
     photos_count = await client.get_chat_photos_count("me")
     assert photos_count == len(MULTIPLE_PHOTO_COLORS)
@@ -79,7 +68,7 @@ async def test_set_multiple_profile_photos_refetch_single_with_negative_offset(e
     client: TestClient = await exit_stack.enter_async_context(TestClient(phone_number="123456789"))
 
     for color in MULTIPLE_PHOTO_COLORS:
-        assert await client.set_profile_photo(photo=make_png(color))
+        assert await client.set_profile_photo(photo=client.make_image(256, color, "photo.png"))
 
     refetch_idx = len(MULTIPLE_PHOTO_COLORS) // 2
 
