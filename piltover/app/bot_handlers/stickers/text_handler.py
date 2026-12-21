@@ -344,12 +344,13 @@ class Text(BotInteractionHandler[StickersBotState, StickersBotUserState]):
                 id=state_data.file_id, stickerset__owner_id=peer.owner_id,
             ).select_related("stickerset")
             stickerset = old_sticker.stickerset
+            old_pos = old_sticker.sticker_pos
             old_sticker.stickerset = None
             old_sticker.sticker_pos = None
             await old_sticker.save(update_fields=["stickerset_id", "sticker_pos"])
 
             await make_sticker_from_file(
-                message.content.media.file, stickerset, old_sticker.sticker_pos, old_sticker.sticker_alt,
+                message.content.media.file, stickerset, old_pos, old_sticker.sticker_alt,
                 old_sticker.sticker_is_mask, old_sticker.sticker_mask_coords, True, False,
             )
             stickerset.hash = telegram_hash(stickerset.gen_for_hash(await stickerset.documents_query()), 32)
