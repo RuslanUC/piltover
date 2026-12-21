@@ -183,7 +183,6 @@ ignore = [
     "E501",  # line too long
     "I001",  # imports
     "RUF023",  # unsorted __slots__
-    "F401",  # imported but unused in __init__.py (with __all__ missing)
     "PLC0105",  # TypeVar name does not reflect covariance
     "PYI019",  # custom TypeVar for self/cls
     "B028",  # no "stacklevel" in warnings.warn
@@ -194,3 +193,6 @@ extend-select = [
     "S101",
     "C4",
 ]
+[tool.ruff.lint.per-file-ignores]
+"**/__init__.py" = ["F401"]  # re-exports with __all__ missing
+"piltover/tl/all.py" = ["F401"]  # generated

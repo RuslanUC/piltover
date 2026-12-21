@@ -5,10 +5,9 @@ from typing import Any, cast
 
 import tortoise
 from pypika_tortoise import SqlContext, Dialects
-from pypika_tortoise.terms import Function as PypikaFunction, Term
+from pypika_tortoise.terms import Function as PypikaFunction
 from pypika_tortoise.utils import format_alias_sql
-from tortoise.expressions import Function, Expression
-from tortoise.indexes import PartialIndex
+from tortoise.expressions import Function
 from tortoise.models import MODEL
 
 

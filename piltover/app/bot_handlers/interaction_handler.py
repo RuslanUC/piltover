@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from enum import IntEnum
-from typing import Generic, TypeVar, Self, Protocol
+from typing import TypeVar, Self, Protocol
 from collections.abc import Callable, Awaitable
 
 from piltover.db.models import Peer, MessageRef
-from piltover.db.models.bot_state_base import BotUserStateBase, StateEnumT
+from piltover.db.models.bot_state_base import BotUserStateBase
 
 StateT = TypeVar("StateT", bound=BotUserStateBase)
 HandlerFunc = Callable[[Peer, MessageRef, StateT | None], Awaitable[MessageRef]]

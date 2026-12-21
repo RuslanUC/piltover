@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TypeVar, TypeGuard, TypeAlias, cast, Protocol
+from typing import TypeVar, TypeGuard, cast, Protocol
 
 from pypika_tortoise import Parameter, Dialects
 from tortoise import fields, Model, Tortoise

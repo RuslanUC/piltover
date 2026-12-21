@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-from typing import Self
 
 from tortoise import Model, fields
 from tortoise.expressions import Q
