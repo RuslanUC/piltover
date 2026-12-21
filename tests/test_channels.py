@@ -23,6 +23,7 @@ from pyrogram.types import ChatMember, ChatPrivileges
 from pyrogram.utils import compute_password_check
 
 from piltover.config import APP_CONFIG
+from piltover.db.models import User, Channel, ChatParticipant
 from piltover.tl import InputCheckPasswordEmpty, ChannelAdminLogEventActionChangeTitle
 from tests.client import TestClient
 from tests.types import ClientFactory, ChannelWithClientsFactory
@@ -1000,6 +1001,24 @@ async def test_forward_messages_all_random_ids_duplicate_in_channel(
 
     messages_count = await client.get_chat_history_count(channel.id)
     assert messages_count == 1
+
+
+@pytest.mark.asyncio
+async def test_channel_supergroup_unban_non_participant(
+        channel_with_clients: ChannelWithClientsFactory, client_with_auth: ClientFactory,
+) -> None:
+    channel, (client1,) = await channel_with_clients(supergroup=True, clients_run=True, resolve_channel=True)
+    client2 = await client_with_auth(run=True)
+
+    user2 = await client1.resolve_user(client2)
+    channel_db = await Channel.get(creator_id=client1.me.id)
+    user2_db = await User.get(id=client2.me.id)
+
+    assert not await ChatParticipant.filter(channel=channel_db, user=user2_db).exists()
+
+    await client1.unban_chat_member(channel.id, user2.id)
+
+    assert not await ChatParticipant.filter(channel=channel_db, user=user2_db).exists()
 
 
 # TODO: add tests for restricting chat members (including restricting before join)

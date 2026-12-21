@@ -638,6 +638,8 @@ async def edit_banned(request: EditBanned, user_id: int) -> Updates:
 
     if target_participant is not None and target_participant.banned_rights == new_banned_rights:
         return Updates(updates=[], users=[], chats=[], date=int(time()), seq=0)
+    if target_participant is None and not new_banned_rights:
+        return Updates(updates=[], users=[], chats=[], date=int(time()), seq=0)
 
     was_participant = target_participant is not None and not target_participant.left
     left = (
