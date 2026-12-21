@@ -20,14 +20,14 @@ enable_system_bot = false
 
 # Where all cached data (users, chats, messages, etc.) will be stored
 [system.cache]
-# Cache backend. Available backends: "memory", "redis", "memcached", "none".
+# Cache backend. Available backends: "memory", "redis", "none".
 #  - "memory" - keeps cache in Python dict, not persistent between restarts.
-#  - "redis", "memcached" - keeps cache in Redis/Memcached, requires it to be installed and running, persistent between restarts.
+#  - "redis" - keeps cache in Redis, requires it to be installed and running, persistent between restarts.
 #  - "none" - disable caching completely.
 backend = "memory"
-# Cache endpoint. Only for "redis" and "memcached" cache types.
+# Cache endpoint. Only for "redis" cache type.
 #endpoint = "127.0.0.1"
-# Cache port. Only for "redis" and "memcached" cache types.
+# Cache port. Only for "redis" cache type.
 #port = 6379
 # Cache database number. Only for "redis" cache type.
 #db = "0"

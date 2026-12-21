@@ -79,7 +79,7 @@ class Cache:
     obj: BaseCache = NoCache()
 
     @classmethod
-    def init(cls, backend: Literal["memory", "redis", "memcached", "none"], **backend_kwargs) -> None:
+    def init(cls, backend: Literal["memory", "redis", "none"], **backend_kwargs) -> None:
         backend_kwargs.pop("serializer", None)
         serializer = TLSerializer()
 
@@ -89,10 +89,6 @@ class Cache:
         elif backend == "redis":
             from aiocache import RedisCache
             cls.obj = RedisCache(serializer=serializer, **backend_kwargs)
-        elif backend == "memcached":
-            backend_kwargs.pop("db", None)
-            from aiocache import MemcachedCache
-            cls.obj = MemcachedCache(serializer=serializer, **backend_kwargs)
         elif backend == "none":
             cls.obj = NoCache()
         else:
