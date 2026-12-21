@@ -73,14 +73,13 @@ async def send_scheduled_messages(request: SendScheduledMessages, user_id: int) 
     new = []
 
     async with in_transaction():
-        # TODO: filter by scheduled_by_user_id?
         scheduled_messages = await MessageRef.select_for_update(
             skip_locked=True, no_key=True,
         ).filter(
-            peer=peer, id__in=request.id[:100],
+            peer=peer, id__in=request.id[:100], scheduled_by_user_id=user_id,
         ).select_related(
             "taskiqscheduledmessages", "peer", "peer__user", "content", "content__author",
-            "content__media", "content__reply_to", "content__fwd_header", "content__post_info",
+            "content__media", "reply_to", "content__fwd_header", "content__post_info",
         )
 
         for scheduled in scheduled_messages:

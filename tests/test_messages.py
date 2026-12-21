@@ -13,7 +13,7 @@ from pyrogram.errors import NotAcceptable, Forbidden, BadRequest, PeerIdInvalid
 from pyrogram.raw.functions.channels import GetMessages as GetMessagesChannel, SetDiscussionGroup
 from pyrogram.raw.functions.messages import GetHistory, DeleteHistory, GetMessages, GetUnreadMentions, ReadMentions, \
     GetSearchResultsCalendar, EditMessage, DeleteScheduledMessages, SetHistoryTTL, SaveDraft, GetMessagesViews, \
-    SendMessage, ForwardMessages, GetDialogs, ReadHistory, SendMedia
+    SendMessage, ForwardMessages, GetDialogs, ReadHistory, SendMedia, GetScheduledHistory, SendScheduledMessages
 from pyrogram.raw.types import InputPeerSelf, InputMessageID, InputMessageReplyTo, InputChannel, \
     InputMessagesFilterPhotoVideo, UpdateNewMessage, UpdateDeleteScheduledMessages, UpdateDeleteMessages, \
     UpdateNewChannelMessage, UpdateEditChannelMessage, UpdateDraftMessage, DraftMessage, DraftMessageEmpty, Updates, \
@@ -1975,3 +1975,39 @@ async def test_delete_history_without_just_clear_leaves_chat(client_with_auth: C
     with pytest.raises(PeerIdInvalid):
         assert await client1.send_message(group.id, "test 3")
 
+
+@pytest.mark.asyncio
+async def test_send_scheduled_message_of_another_user(channel_with_clients: ChannelWithClientsFactory) -> None:
+    channel, (client1, client2) = await channel_with_clients(num_clients=2, clients_run=True, resolve_channel=True)
+
+    await client1.invoke(SendMessage(
+        peer=await client1.resolve_peer(channel.id),
+        message="test 123",
+        random_id=123,
+        schedule_date=int(time()) + 60 * 30,
+    ))
+
+    scheduled: Messages = await client1.invoke(GetScheduledHistory(
+        peer=await client1.resolve_peer(channel.id),
+        hash=0,
+    ))
+    assert isinstance(scheduled, Messages)
+    assert len(scheduled.messages) == 1
+    scheduled_id = scheduled.messages[0].id
+
+    result = await client2.invoke(SendScheduledMessages(
+        peer=await client2.resolve_peer(channel.id),
+        id=[scheduled_id],
+    ))
+    assert not result.updates
+
+    messages = [m async for m in client1.get_chat_history(channel.id) if m.text == "test 123"]
+    assert len(messages) == 0
+
+    scheduled = await client1.invoke(GetScheduledHistory(
+        peer=await client1.resolve_peer(channel.id),
+        hash=0,
+    ))
+    assert isinstance(scheduled, Messages)
+    assert len(scheduled.messages) == 1
+    assert scheduled.messages[0].id == scheduled_id
