@@ -200,7 +200,7 @@ class Worker(MessageHandler):
 
         req_message_id = cast(int, call.message_id)
 
-        if not (handler := self.request_handlers.get(call.obj.tlid())) or handler.is_internal:
+        if not (handler := self.request_handlers.get(call.obj.tlid())):
             logger.warning("No handler found for obj: {obj}", obj=call.obj)
             return self._err_response(req_message_id, 500, "NOT_IMPLEMENTED")
         if handler.is_internal:
