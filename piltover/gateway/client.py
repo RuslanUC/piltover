@@ -328,7 +328,7 @@ class Client:
     async def _worker_loop_send(self) -> None:
         while True:
             with contextlib.suppress(TimeoutError):
-                await asyncio.wait_for(self.message_available.wait(), 0.1)
+                await asyncio.wait_for(self.message_available.wait(), 1)
 
             sent = False
             for session in list(self.active_sessions.values()):
