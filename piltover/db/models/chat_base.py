@@ -48,7 +48,7 @@ class ChatBase(Model):
 
     async def update(
             self, title: str | None = None, description: str | None = None,
-            photo: models.File | None | _PhotoMissing = _PHOTO_MISSING, ttl_period_days: int | None = None,
+            photo: models.File | _PhotoMissing | None = _PHOTO_MISSING, ttl_period_days: int | None = None,
     ) -> None:
         save_fields = []
 

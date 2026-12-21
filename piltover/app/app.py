@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import base64
+import contextlib
 import os
 from contextlib import asynccontextmanager
 from datetime import timedelta
@@ -162,10 +163,8 @@ class PiltoverApp:
 
     @staticmethod
     async def _await_ignore_cancellation(coro: Awaitable) -> None:
-        try:
+        with contextlib.suppress(asyncio.CancelledError):
             await coro
-        except asyncio.CancelledError:
-            pass
 
     async def run(self, host: str | None = None, port: int | None = None):
         if SYSTEM_CONFIG.debug_tracing:
@@ -352,7 +351,5 @@ if __name__ == "__main__":
     if os.environ.get("DEBUG_MEASURE_TORTOISE_QUERYSET_TIMES", "").lower() in ("true", "1"):
         patch_queryset_for_measurement()
 
-    try:
+    with contextlib.suppress(KeyboardInterrupt):
         uvloop.run(app.run(), debug=True)
-    except KeyboardInterrupt:
-        pass

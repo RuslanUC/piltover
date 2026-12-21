@@ -18,7 +18,7 @@ from piltover.tl import InputUser, InputUserFromMessage, EncryptedChatDiscarded,
 from piltover.tl.functions.messages import RequestEncryption, AcceptEncryption, DiscardEncryption, SendEncrypted, \
     SendEncryptedService, SendEncryptedFile, ReceivedQueue, SetEncryptedTyping, ReadEncryptedHistory
 from piltover.tl.types.messages import SentEncryptedMessage, SentEncryptedFile
-from piltover.tl.base import EncryptedFile as TLEncryptedFileBase, InputEncryptedFile as TLInputEncryptedFileBase
+from piltover.tl.base import InputEncryptedFile as TLInputEncryptedFileBase
 from piltover.utils import gen_safe_prime
 from piltover.utils.gen_primes import CURRENT_DH_VERSION
 from piltover.worker import MessageHandler
@@ -31,7 +31,7 @@ def _check_g_a_or_b(g_a_or_b_bytes: bytes) -> bool:
     g_a_or_b = int.from_bytes(g_a_or_b_bytes, "big")
     if not (1 < g_a_or_b < dh_p - 1):
         return False
-    if not (2 ** (2048 - 64) < g_a_or_b < dh_p - 2 ** (2048 - 64)):# noqa: SIM103
+    if not (2 ** (2048 - 64) < g_a_or_b < dh_p - 2 ** (2048 - 64)):  # noqa: SIM103
         return False
     return True
 
@@ -221,12 +221,10 @@ async def send_encrypted(request: SendEncrypted | SendEncryptedService | SendEnc
     await upd.send_encrypted_update(update)
 
     if isinstance(request, SendEncryptedFile):
-        resp_file: TLEncryptedFileBase
-        if file is None:
-            resp_file = EncryptedFileEmpty()
-        else:
-            resp_file = file.to_tl()
-        return SentEncryptedFile(date=int(update.date.timestamp()), file=resp_file)
+        return SentEncryptedFile(
+            date=int(update.date.timestamp()),
+            file=EncryptedFileEmpty() if file is None else file.to_tl(),
+        )
     return SentEncryptedMessage(date=int(update.date.timestamp()))
 
 

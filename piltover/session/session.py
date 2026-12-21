@@ -452,11 +452,11 @@ class Session:
             error_code = 17
         elif (packet.seq_no & 1) == 1 and is_id_strictly_not_content_related(inner_id):
             # 34: an even msg_seqno expected (irrelevant message), but odd received
-            logger.debug("Client sent odd seq_no for content-related message ({tlid})", tlid=hex(inner_id)[2:])
+            logger.debug("Client sent odd seq_no for content-related message ({tlid:x})", tlid=inner_id)
             error_code = 34
         elif (packet.seq_no & 1) == 0 and is_id_strictly_content_related(inner_id):
             # 35: odd msg_seqno expected (relevant message), but even received
-            logger.debug("Client sent even seq_no for not content-related message ({tlid})", tlid=hex(inner_id)[2:])
+            logger.debug("Client sent even seq_no for not content-related message ({tlid:x})", tlid=inner_id)
             error_code = 35
         elif self._check_msg_id_duplicated(packet.message_id):
             # 19: container msg_id is the same as msg_id of a previously received message (this must never happen)

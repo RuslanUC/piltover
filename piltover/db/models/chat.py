@@ -150,7 +150,7 @@ class Chat(ChatBase):
                 tl.append(cached)
                 continue
 
-            tl.append(chat._to_tl(photos.get(chat.id), migrated_tos.get(chat.id, None)))
+            tl.append(chat._to_tl(photos.get(chat.id), migrated_tos.get(chat.id)))
             to_cache.append((chat.cache_key(), tl[-1]))
 
         if to_cache:

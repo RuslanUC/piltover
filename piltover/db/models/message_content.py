@@ -71,7 +71,7 @@ class MessageContent(Model):
     if (_ttl_mult := environ.get("DEBUG_MESSAGE_TTL_MULTIPLIER", "")).isdigit():
         TTL_MULT = int(_ttl_mult)
 
-    _cached_reply_markup: ReplyMarkup | None | Missing = MISSING
+    _cached_reply_markup: ReplyMarkup | Missing | None = MISSING
 
     def is_service(self) -> bool:
         return self.type not in (MessageType.REGULAR, MessageType.SCHEDULED)

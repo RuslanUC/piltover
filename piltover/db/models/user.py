@@ -125,7 +125,7 @@ class User(Model):
 
         return current, fallback
 
-    async def to_tl(self, *, userphoto: models.UserPhoto | None | _Missing = _MISSING) -> TLUserBase:
+    async def to_tl(self, *, userphoto: models.UserPhoto | _Missing | None = _MISSING) -> TLUserBase:
         if self.deleted:
             return TLUser(
                 id=self.id,

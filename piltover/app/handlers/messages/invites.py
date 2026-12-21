@@ -347,7 +347,7 @@ async def import_chat_invite(request: ImportChatInvite, user_id: int) -> Updates
     if await ChatParticipant.filter(Chat.query(invite.chat_or_channel), user_id=user_id, left=False).exists():
         raise ErrorRpc(error_code=400, error_message="USER_ALREADY_PARTICIPANT")
     channel_maybe = invite.chat_or_channel
-    if invite.request_needed or isinstance(channel_maybe, Channel) and channel_maybe.join_request:
+    if invite.request_needed or (isinstance(channel_maybe, Channel) and channel_maybe.join_request):
         query = Chat.query(invite.chat_or_channel, "invite") & Q(user_id=user_id)
         if not await ChatInviteRequest.filter(query).exists():
             # TODO: send updatePendingJoinRequests
@@ -371,7 +371,7 @@ async def check_chat_invite(request: CheckChatInvite, user_id: int) -> TLChatInv
         channel=isinstance(invite.chat_or_channel, Channel),
         broadcast=not channel.supergroup if channel is not None else False,
         megagroup=channel.supergroup if channel is not None else False,
-        request_needed=invite.request_needed or channel is not None and channel.join_request,
+        request_needed=invite.request_needed or (channel is not None and channel.join_request),
         title=invite.chat_or_channel.name,
         about=invite.chat_or_channel.description,
         photo=await invite.chat_or_channel.to_tl_photo(),

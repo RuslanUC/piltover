@@ -151,10 +151,7 @@ class Channel(ChatBase):
             photos = {}
         elif len(channel_ids) == 1:
             channel = processing_channels[0]
-            if channel.photo_id is not None:
-                photos = {channel.id: await channel.photo}
-            else:
-                photos = {}
+            photos = {channel.id: await channel.photo} if channel.photo_id is not None else {}
         else:
             channel_by_photo_id = {
                 channel.photo_id: channel.id

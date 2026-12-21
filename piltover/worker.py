@@ -106,7 +106,7 @@ class MessageHandler:
 
         for new_handler_id in handler.request_handlers:
             if new_handler_id in self.request_handlers:
-                logger.warning(f"Overriding existing handler for ({hex(new_handler_id)[2:]})")
+                logger.warning(f"Overriding existing handler for ({new_handler_id:x})")
 
         self.request_handlers.update(handler.request_handlers)
         if clear:

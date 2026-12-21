@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import struct
 import time
 from asyncio import Event
@@ -326,10 +327,8 @@ class Client:
 
     async def _worker_loop_send(self) -> None:
         while True:
-            try:
+            with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(self.message_available.wait(), 0.1)
-            except TimeoutError:
-                pass
 
             sent = False
             for session in list(self.active_sessions.values()):

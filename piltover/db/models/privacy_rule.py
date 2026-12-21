@@ -285,7 +285,7 @@ class PrivacyRule(Model):
                 to_cache.append((cache_key, allow))
                 continue
 
-            if rule.allow_all or rule.allow_contacts and rule.user_id in contacts:
+            if rule.allow_all or (rule.allow_contacts and contacts and rule.user_id in contacts):
                 results[rule.user_id][rule.key] = True
                 to_cache.append((cache_key, True))
                 continue

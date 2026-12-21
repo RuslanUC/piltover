@@ -88,11 +88,7 @@ class TLObject(ABC):
         if not isinstance(other, type(self)):
             return False
 
-        for slot in self.__slots__:
-            if getattr(self, slot) != getattr(other, slot):
-                return False
-
-        return True
+        return all(getattr(self, slot) == getattr(other, slot) for slot in self.__slots__)
 
 
 class TLRequest[T: object](TLObject, ABC):

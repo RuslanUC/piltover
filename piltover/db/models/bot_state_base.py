@@ -39,7 +39,7 @@ class BotUserStateBase(Model):
         await self.save(update_fields=update_fields)
 
     @classmethod
-    async def set_state(cls, user_id: int, state: StateEnumT, data: bytes | None | StateMissing) -> None:
+    async def set_state(cls, user_id: int, state: StateEnumT, data: bytes | StateMissing | None) -> None:
         defaults: dict = {
             "state": state,
             "last_access": datetime.now(UTC),

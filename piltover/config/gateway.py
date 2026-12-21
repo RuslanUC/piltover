@@ -43,7 +43,4 @@ class GatewayConfig(BaseSettings):
         return TomlConfigSettingsSource(settings_cls),
 
 
-if _ENV_VAR in os.environ:
-    GATEWAY_CONFIG = GatewayConfig().gateway
-else:
-    GATEWAY_CONFIG = None
+GATEWAY_CONFIG = GatewayConfig().gateway if _ENV_VAR in os.environ else None

@@ -844,10 +844,7 @@ async def _get_input_media_file(
     if not isinstance(media_id, (InputPhoto, InputDocument)):
         return None
     file_type = FileType.PHOTO if isinstance(media, InputMediaPhoto) else None
-    if isinstance(media, InputMediaPhoto):
-        add_query = Q(mime_type__startswith="image/")
-    else:
-        add_query = Q(type__not=FileType.PHOTO)
+    add_query = Q(mime_type__startswith="image/") if isinstance(media, InputMediaPhoto) else Q(type__not=FileType.PHOTO)
     return await File.from_input(
         user_id, media_id.id, media_id.access_hash, media_id.file_reference, file_type, add_query=add_query,
     )
@@ -937,10 +934,7 @@ async def _process_media(user: User, media: TLInputMediaBase) -> MessageMedia:
                 raise ErrorRpc(error_code=400, error_message="POLL_OPTION_DUPLICATE")
             answers.add(answer.option)
             # TODO: support poll answers entities
-            if isinstance(answer.text, TextWithEntities):
-                answer_text = answer.text.text
-            else:
-                answer_text = answer.text
+            answer_text = answer.text.text if isinstance(answer.text, TextWithEntities) else answer.text
             if not answer.option or len(answer.option) > 100 or not answer_text or len(answer_text) > 100:
                 raise ErrorRpc(error_code=400, error_message="POLL_ANSWER_INVALID")
 
@@ -968,10 +962,7 @@ async def _process_media(user: User, media: TLInputMediaBase) -> MessageMedia:
         solution_text = None
         if media.poll.quiz:
             # TODO: process solution entities
-            if isinstance(media.solution, TextWithEntities):
-                solution_text = media.solution.text
-            else:
-                solution_text = media.solution
+            solution_text = media.solution.text if isinstance(media.solution, TextWithEntities) else media.solution
 
         async with in_transaction():
             poll = await Poll.create(

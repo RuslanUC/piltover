@@ -1019,10 +1019,7 @@ async def update_personal_channel(request: UpdatePersonalChannel, user: User) ->
 async def update_notify_settings(request: UpdateNotifySettings, user_id: int) -> bool:
     peer, not_peer = await PeerNotifySettings.peer_from_tl(user_id, request.peer)
 
-    if request.settings.mute_until:
-        muted_until = datetime.fromtimestamp(request.settings.mute_until, UTC)
-    else:
-        muted_until = None
+    muted_until = datetime.fromtimestamp(request.settings.mute_until, UTC) if request.settings.mute_until else None
 
     settings, _ = await PeerNotifySettings.update_or_create(user_id=user_id, peer=peer, not_peer=not_peer, defaults={
         "show_previews": request.settings.show_previews,

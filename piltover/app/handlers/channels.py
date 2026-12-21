@@ -313,10 +313,7 @@ async def get_full_channel(request: GetFullChannel, user_id: int) -> MessagesCha
             ReactionEmoji(emoticon=reaction.reaction)
             for reaction in await Reaction.filter(availablechannelreactions__channel=channel)
         ]
-        if some:
-            available_reactions = ChatReactionsSome(reactions=some)
-        else:
-            available_reactions = ChatReactionsNone()
+        available_reactions = ChatReactionsSome(reactions=some) if some else ChatReactionsNone()
 
     has_scheduled = False
     if participant is not None and channel.admin_has_permission(participant, ChatAdminRights.POST_MESSAGES):
@@ -1656,14 +1653,12 @@ async def update_color(request: UpdateColor, user_id: int) -> Updates:
 
     await channel.save(update_fields=changed)
 
-    if request.for_profile:
-        action = AdminLogEntryAction.EDIT_PEER_COLOR_PROFILE
-    else:
-        action = AdminLogEntryAction.EDIT_PEER_COLOR
     await AdminLogEntry.create(
         channel=channel,
         user_id=user_id,
-        action=action,
+        action=(
+            AdminLogEntryAction.EDIT_PEER_COLOR_PROFILE if request.for_profile else AdminLogEntryAction.EDIT_PEER_COLOR
+        ),
         prev=PeerColor(color=old_color, background_emoji_id=old_emoji).serialize(),
         new=PeerColor(color=new_color, background_emoji_id=new_emoji).serialize(),
     )

@@ -321,8 +321,8 @@ async def get_message_reactions_list(request: GetMessageReactionsList, user_id: 
     peer = await Peer.from_input_peer_raise(user_id, request.peer)
 
     can_see_list = (
-            peer.type in (PeerType.SELF, PeerType.USER, PeerType.CHAT)
-            or peer.type is PeerType.CHANNEL and peer.channel.supergroup
+            (peer.type in (PeerType.SELF, PeerType.USER, PeerType.CHAT))
+            or (peer.type is PeerType.CHANNEL and peer.channel.supergroup)
     )
     if not can_see_list:
         raise ErrorRpc(error_code=400, error_message="BROADCAST_FORBIDDEN")

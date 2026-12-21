@@ -187,10 +187,7 @@ async def discard_call(request: DiscardCall, user_id: int) -> Updates:
         target_authorizations = cast(
             list[int], await UserAuthorization.filter(user=call.to_user, allow_call_requests=True).values_list("id")
         )
-        if user_id == call.from_user_id:
-            reason = CallDiscardReason.MISSED
-        else:
-            reason = CallDiscardReason.BUSY
+        reason = CallDiscardReason.MISSED if user_id == call.from_user_id else CallDiscardReason.BUSY
     else:
         target_authorizations = [call.to_sess_id]
         if isinstance(request.reason, PhoneCallDiscardReasonDisconnect):
@@ -316,11 +313,7 @@ async def send_signaling_data(request: SendSignalingData, user: User) -> bool:
     if call is None:
         raise ErrorRpc(error_code=400, error_message="CALL_PEER_INVALID")
 
-    if user.id == call.from_user_id:
-        session_id = call.to_sess_id
-    else:
-        session_id = call.from_sess_id
-
+    session_id = call.to_sess_id if user.id == call.from_user_id else call.from_sess_id
     if session_id is None:
         return True
 

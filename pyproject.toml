@@ -186,6 +186,7 @@ ignore = [
     "PLC0105",  # TypeVar name does not reflect covariance
     "PYI019",  # custom TypeVar for self/cls
     "B028",  # no "stacklevel" in warnings.warn
+    "FURB110",
 ]
 extend-select = [
     "UP",  # pyupgrade
@@ -197,6 +198,9 @@ extend-select = [
     "A",
     # "T",  # TODO: re-enable
     "RET",
+    "SIM",
+    "FURB",
+    "RUF",
 ]
 
 [tool.ruff.lint.per-file-ignores]

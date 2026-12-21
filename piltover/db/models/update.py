@@ -140,14 +140,9 @@ class Update(Model):
 
                 ucc.add_peer(self.peer)
 
-                if isinstance(self.draft, models.MessageDraft):
-                    draft = self.draft.to_tl()
-                else:
-                    draft = DraftMessageEmpty()
-
                 return UpdateDraftMessage(
                     peer=self.peer.to_tl(),
-                    draft=draft,
+                    draft=self.draft.to_tl() if isinstance(self.draft, models.MessageDraft) else DraftMessageEmpty(),
                 )
 
             case UpdateType.USER_UPDATE:

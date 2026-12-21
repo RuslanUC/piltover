@@ -37,7 +37,4 @@ class WorkerConfig(BaseSettings):
         return TomlConfigSettingsSource(settings_cls),
 
 
-if _ENV_VAR in os.environ:
-    WORKER_CONFIG = WorkerConfig().worker
-else:
-    WORKER_CONFIG = None
+WORKER_CONFIG = WorkerConfig().worker if _ENV_VAR in os.environ else None

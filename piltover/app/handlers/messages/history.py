@@ -111,10 +111,7 @@ async def get_messages_query_internal(
         filter_: MessagesFilterBase | None = None, saved_peer: Peer | None = None, unread_reactions: bool = False,
         only_mentions: bool = False, reply_to_id: int | None = None,
 ) -> QuerySet[MessageRef]:
-    if isinstance(peer, Peer):
-        query = Q(peer_id=peer.id)
-    else:
-        query = Q(peer__owner_id=peer.id)
+    query = Q(peer_id=peer.id) if isinstance(peer, Peer) else Q(peer__owner_id=peer.id)
 
     peer_not_user = peer if isinstance(peer, Peer) else None
     has_filter = False
@@ -707,7 +704,7 @@ async def get_messages_views(request: GetMessagesViews, user_id: int) -> Message
 
         views.append(MessageViews(
             views=post_info.views,
-            replies=replies_by_id.get(message_id, None),
+            replies=replies_by_id.get(message_id),
         ))
 
     return MessagesMessageViews(

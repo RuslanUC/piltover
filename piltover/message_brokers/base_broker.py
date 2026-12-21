@@ -252,10 +252,7 @@ class BaseMessageBroker(ABC):
             self.channels_diff_update(session, to_delete, to_add)
 
     async def _process_internal_push_to_users(self, message: InternalPushForUsers | InternalPushForUsersShort) -> None:
-        if isinstance(message, InternalPushForUsers):
-            users = message.users
-        else:
-            users = [message.user]
+        users = message.users if isinstance(message, InternalPushForUsers) else [message.user]
 
         send_to = set()
 
