@@ -19,11 +19,11 @@ from piltover.db.models import UserAuthorization, AuthKey, ChatParticipant, Poll
     MessageRef, Chat, Channel
 from piltover.exceptions import Unreachable
 from piltover.tl import Updates, Long, Int, BadServerSalt, BadMsgNotification
-from piltover.tl.core_types import TLObject, Message, MsgContainer
+from piltover.tl.core_types import TLObject, Message
+from piltover.tl.serialization_context import SerializationContext, ContextValues
 from piltover.tl.types.internal import ObjectWithLayerRequirement, TaggedLongVector, NeedsContextValues
 from piltover.tl.utils import is_content_related, is_id_strictly_not_content_related, is_id_strictly_content_related
 from piltover.utils.debug import measure_time
-from piltover.tl.serialization_context import SerializationContext, ContextValues
 
 if TYPE_CHECKING:
     from piltover.gateway import Client
@@ -325,18 +325,6 @@ class Session:
             seq_no=self.get_outgoing_seq_no(obj),
             obj=obj,
         )
-
-    def pack_container(self, objects: list[tuple[TLObject, bool]]) -> Message:
-        container = MsgContainer(messages=[
-            Message(
-                message_id=self.msg_id(in_reply=in_reply),
-                seq_no=self.get_outgoing_seq_no(obj),
-                obj=obj,
-            )
-            for obj, in_reply in objects
-        ])
-
-        return self.pack_message(container, False)
 
     async def _resolve_context_values(self, values: NeedsContextValues) -> ContextValues:
         user_id = cast(int, self.user_id)

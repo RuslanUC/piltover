@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import itertools
 import struct
 import time
-from asyncio import Event
+from asyncio import Event, CancelledError
 from io import BytesIO
 from typing import TYPE_CHECKING, cast, Any
 
@@ -317,13 +318,7 @@ class Client:
 
     async def _worker_loop_recv(self) -> None:
         while True:
-            try:
-                await self.recv()
-            except Disconnection:
-                raise
-            except Exception as e:
-                logger.opt(exception=e).error("An error occurred in recv loop")
-                raise
+            await self.recv()
 
     async def _worker_loop_send(self) -> None:
         while True:
@@ -342,11 +337,8 @@ class Client:
                 self.message_available.clear()
 
     async def _timer_task(self) -> None:
-        try:
-            async with self.disconnect_timeout:
-                await asyncio.get_running_loop().create_future()
-        except TimeoutError:
-            ...
+        async with self.disconnect_timeout:
+            await asyncio.get_running_loop().create_future()
 
     @logger.catch
     async def worker(self):
@@ -361,31 +353,41 @@ class Client:
             return_when=asyncio.FIRST_COMPLETED,
         )
 
-        try:
-            for task in pending:
-                task.cancel()
+        for task in pending:
+            task.cancel()
 
-            for task in done:
-                await task
-        except Disconnection as err:
-            if err.transport_error is not None:
-                await self._write_packet(ErrorPacket(err.transport_error), ignore_errors=True)
-        except TimeoutError:
-            logger.debug("Client disconnected because of expired timeout")
-        finally:
-            logger.info("Client disconnected")
+        disconnected = False
+        logged_timeout_disconnect = False
 
+        for task in itertools.chain(done, pending):
             try:
-                self.writer.close()
-                await self.writer.wait_closed()
-            except ConnectionResetError:
-                pass
+                await task
+            except Disconnection as err:
+                if err.transport_error is not None and not disconnected:
+                    disconnected = True
+                    await self._write_packet(ErrorPacket(err.transport_error), ignore_errors=True)
+            except TimeoutError:
+                if not logged_timeout_disconnect:
+                    logged_timeout_disconnect = True
+                    logger.debug("Client disconnected because of expired timeout")
+            except CancelledError:
+                ...
+            except Exception as e:  # noqa: BLE001
+                logger.opt(exception=e).error("An error occurred in worker loop")
 
-            for session in self.active_sessions.values():
-                logger.info(f"Session {session.session_id} removed")
-                session.disconnect()
+        logger.info("Client disconnected: {addr}", addr=self.peername)
 
-            self.active_sessions.clear()
+        try:
+            self.writer.close()
+            await self.writer.wait_closed()
+        except ConnectionResetError:
+            pass
+
+        for session in self.active_sessions.values():
+            logger.info(f"Session {session.session_id} removed")
+            session.disconnect()
+
+        self.active_sessions.clear()
 
     @staticmethod
     async def _wait_result_with_ack(
