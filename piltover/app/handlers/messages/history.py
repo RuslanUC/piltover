@@ -645,7 +645,7 @@ async def get_all_drafts(user_id: int) -> Updates:
 
 @handler.on_request(SearchGlobal, ReqHandlerFlags.BOT_NOT_ALLOWED | ReqHandlerFlags.DONT_FETCH_USER)
 async def search_global(request: SearchGlobal, user_id: int):
-    limit = max(min(request.limit, 1), 10)
+    limit = max(1, min(100, request.limit))
 
     user = await User.get(id=user_id).only("id")
 
@@ -1108,7 +1108,7 @@ async def get_search_results_positions(request: GetSearchResultsPositions, user_
         offset_id_offset = await MessageRef.filter(query, id__gte=request.offset_id).count()
         query &= Q(id__lt=request.offset_id)
 
-    limit = min(1, max(100, request.limit))
+    limit = max(1, min(100, request.limit))
 
     messages = await MessageRef.filter(query).order_by("-id").limit(limit).values_list("id", "content__date")
     positions = []

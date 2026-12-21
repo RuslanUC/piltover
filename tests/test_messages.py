@@ -13,12 +13,14 @@ from pyrogram.errors import NotAcceptable, Forbidden, BadRequest, PeerIdInvalid
 from pyrogram.raw.functions.channels import GetMessages as GetMessagesChannel, SetDiscussionGroup
 from pyrogram.raw.functions.messages import GetHistory, DeleteHistory, GetMessages, GetUnreadMentions, ReadMentions, \
     GetSearchResultsCalendar, EditMessage, DeleteScheduledMessages, SetHistoryTTL, SaveDraft, GetMessagesViews, \
-    SendMessage, ForwardMessages, GetDialogs, ReadHistory, SendMedia, GetScheduledHistory, SendScheduledMessages
+    SendMessage, ForwardMessages, GetDialogs, ReadHistory, SendMedia, GetScheduledHistory, SendScheduledMessages, \
+    SearchGlobal
 from pyrogram.raw.types import InputPeerSelf, InputMessageID, InputMessageReplyTo, InputChannel, \
     InputMessagesFilterPhotoVideo, UpdateNewMessage, UpdateDeleteScheduledMessages, UpdateDeleteMessages, \
     UpdateNewChannelMessage, UpdateEditChannelMessage, UpdateDraftMessage, DraftMessage, DraftMessageEmpty, Updates, \
     UpdateMessageID, MessageMediaPoll, UpdatePinnedMessages, MessageService, MessageActionPinMessage, InputPeerEmpty, \
-    PeerUser, Dialog, InputMediaPoll, Poll, PollAnswer, UpdateChannelReadMessagesContents, PeerChat
+    PeerUser, Dialog, InputMediaPoll, Poll, PollAnswer, UpdateChannelReadMessagesContents, PeerChat, \
+    InputMessagesFilterEmpty
 from pyrogram.raw.types.messages import Messages, AffectedHistory, SearchResultsCalendar, DialogsSlice
 from pyrogram.types import InputMediaDocument, ChatPermissions
 from tortoise.expressions import F, Subquery
@@ -2011,3 +2013,26 @@ async def test_send_scheduled_message_of_another_user(channel_with_clients: Chan
     assert isinstance(scheduled, Messages)
     assert len(scheduled.messages) == 1
     assert scheduled.messages[0].id == scheduled_id
+
+
+@pytest.mark.asyncio
+async def test_search_global_limit(client_with_auth: ClientFactory) -> None:
+    client = await client_with_auth(run=True)
+
+    for i in range(15):
+        await client.send_message("me", text=f"test {i}")
+
+    def search(limit: int) -> SearchGlobal:
+        return SearchGlobal(
+            q="test", filter=InputMessagesFilterEmpty(), min_date=0, max_date=0, offset_rate=0,
+            offset_peer=InputPeerEmpty(), offset_id=0, limit=limit,
+        )
+
+    messages: Messages = await client.invoke(search(limit=5))
+    assert len(messages.messages) == 5
+
+    messages: Messages = await client.invoke(search(limit=0))
+    assert len(messages.messages) == 1
+
+    messages: Messages = await client.invoke(search(limit=15))
+    assert len(messages.messages) == 15
