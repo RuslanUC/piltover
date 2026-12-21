@@ -1,10 +1,12 @@
+from asyncio import get_running_loop
 from contextlib import AsyncExitStack
 
 import pytest
 from pyrogram import filters
 from pyrogram.raw.types import UpdateNewMessage, UpdateEditMessage
 from pyrogram.raw.types.messages import BotCallbackAnswer
-from pyrogram.types import Message as PyroMessage, InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery
+from pyrogram.types import Message as PyroMessage, InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery, \
+    InlineQuery, InlineQueryResultArticle, InputTextMessageContent
 
 from piltover.db.enums import PeerType
 from piltover.db.models import User, Username, Bot, State, Peer
@@ -238,3 +240,41 @@ async def test_bot_send_callback_query_get_response(exit_stack: AsyncExitStack) 
     resp: BotCallbackAnswer = await bot_message.click(0, 0)
     assert resp.message == "test response 123"
     assert resp.alert
+
+
+@pytest.mark.real_auth
+@pytest.mark.asyncio
+async def test_inline_bot_results(exit_stack: AsyncExitStack) -> None:
+    client: TestClient = await exit_stack.enter_async_context(TestClient(phone_number="123456789"))
+
+    bot, = await _create_bots(client.me.id, 1)
+
+    token = f"{bot.bot_id}:{bot.token_nonce}"
+    bot_client: TestClient = await exit_stack.enter_async_context(TestClient(bot_token=token))
+
+    @bot_client.on_inline_query()
+    async def inline_query_handler(_: TestClient, inline_query: InlineQuery) -> None:
+        await inline_query.answer(
+            results=[
+                InlineQueryResultArticle(
+                    title="test result",
+                    input_message_content=InputTextMessageContent("test inline message"),
+                    id="test_result_id",
+                )
+            ],
+            cache_time=300,
+        )
+
+    first_results = await client.get_inline_bot_results("test_0_bot", "test query")
+    assert len(first_results.results) == 1
+    assert first_results.results[0].id == "test_result_id"
+
+    cached_results = await client.get_inline_bot_results("test_0_bot", "test query")
+    assert cached_results.query_id == first_results.query_id
+    assert len(cached_results.results) == 1
+    assert cached_results.results[0].id == "test_result_id"
+
+    update_task = get_running_loop().create_task(client.expect_update(UpdateNewMessage, 3))
+    await client.send_inline_bot_result("me", cached_results.query_id, "test_result_id")
+    sent_message = await update_task
+    assert sent_message.message.message == "test inline message"

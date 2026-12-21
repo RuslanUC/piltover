@@ -220,6 +220,7 @@ async def get_inline_bot_results(request: GetInlineBotResults, user_id: int) -> 
         pubsub = ctx.worker.pubsub
 
         await inline_query.save()
+        await inline_query.fetch_related("user")
 
         topic = f"bot-inline-query/{inline_query.id}"
         await pubsub.listen(topic, None)
@@ -351,7 +352,7 @@ async def set_inline_bot_results(request: SetInlineBotResults, user_id: int) -> 
 
         if cache_time:
             async with in_transaction():
-                await InlineQueryResult.create(
+                result = await InlineQueryResult.create(
                     query=query,
                     next_offset=request.next_offset[:64] if request.next_offset is not None else None,
                     cache_time=cache_time,
@@ -360,7 +361,7 @@ async def set_inline_bot_results(request: SetInlineBotResults, user_id: int) -> 
                     private=request.private,
                 )
                 for item in result_items:
-                    item.query = item
+                    item.result = result
                 if result_items:
                     await InlineQueryResultItem.bulk_create(result_items)
 
