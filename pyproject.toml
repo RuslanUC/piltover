@@ -35,7 +35,7 @@ dependencies = [
     # "tortoise-orm[accel,asyncmy] (>=1.1.7,<2.0.0)",
     "tortoise-orm[accel,asyncmy] @ git+https://github.com/tortoise/tortoise-orm.git@ff7ef94ee72bdc7fe5002df2858f1c7e3d6b2f3d",
     "pillow (>=12.3.0,<13.0.0)",
-    "mtproto[tgcrypto,http,ws] @ git+https://github.com/RuslanUC/mtproto.git@2698018c402029d64138a43670cf1781b39b3466",
+    "mtproto[tgcrypto,http,ws] (>=0.3.2,<0.4.0)",
     "aiofiles (>=25.1.0,<26.0.0)",
     "taskiq (>=0.12,<0.13)",
     "taskiq-aio-pika (>=0.6,<0.7)",
@@ -93,6 +93,7 @@ package = false
 default-groups = "all"
 exclude-newer = "1 week"
 add-bounds = "major"
+exclude-newer-package = { mtproto = false }
 
 [tool.coverage.run]
 data_file = "coverage.coverage"

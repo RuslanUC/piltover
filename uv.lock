@@ -10,6 +10,9 @@ resolution-markers = [
 exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for backwards compatibility when using relative exclude-newer values.
 exclude-newer-span = "P1W"
 
+[options.exclude-newer-package]
+mtproto = false
+
 [[package]]
 name = "aio-pika"
 version = "10.0.1"
@@ -1128,8 +1131,12 @@ wheels = [
 
 [[package]]
 name = "mtproto"
-version = "0.3.0b3"
-source = { git = "https://github.com/RuslanUC/mtproto.git?rev=2698018c402029d64138a43670cf1781b39b3466#2698018c402029d64138a43670cf1781b39b3466" }
+version = "0.3.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/64/39/1b0d0bc929e299b8d29d4bf67867f75dce99e9fdbcbfc41f9c8204fa61e6/mtproto-0.3.2.tar.gz", hash = "sha256:281af3c46747f281a3db1784c1b4f58d62992ed3c07b33b3a4a408a2923c9c3b", size = 29959, upload-time = "2026-12-22T15:37:29.951Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d1/51/5a51c84d8f43d7305d639d2abb6b686f0bf0f05be02c9d2aac9e2cd844a2/mtproto-0.3.2-py3-none-any.whl", hash = "sha256:ada3f5aa6b127161edc9b29eea41a4a8761e0f8358f35e9ed12fbd0ff0111a07", size = 39809, upload-time = "2026-12-22T15:36:33.702Z" },
+]
 
 [package.optional-dependencies]
 http = [
@@ -1469,7 +1476,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28.1,<1.0.0" },
     { name = "loguru", specifier = ">=0.7.3,<1.0.0" },
     { name = "lru-dict", specifier = ">=1.4.1,<2.0.0" },
-    { name = "mtproto", extras = ["tgcrypto", "http", "ws"], git = "https://github.com/RuslanUC/mtproto.git?rev=2698018c402029d64138a43670cf1781b39b3466" },
+    { name = "mtproto", extras = ["tgcrypto", "http", "ws"], specifier = ">=0.3.2,<0.4.0" },
     { name = "pillow", specifier = ">=12.3.0,<13.0.0" },
     { name = "pydantic-settings", specifier = ">=2.15.0,<3.0.0" },
     { name = "pylinkify", git = "https://github.com/RuslanUC/pylinkify.git" },
