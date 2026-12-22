@@ -91,8 +91,26 @@ class Client:
         self.active_sessions[session.uniq_id()] = session
         return session, created
 
+    async def _flush_mtproto_transport(self) -> None:
+        try:
+            to_send = self.conn.send(None)
+        except ValueError:
+            return
+        if not to_send:
+            return
+
+        try:
+            async with self.write_lock:
+                self.writer.write(to_send)
+                await self.writer.drain()
+        except ConnectionResetError as e:
+            raise Disconnection from e
+        except Exception as e:
+            raise Disconnection from e
+
     async def read_packet(self) -> MessagePacket | None:
         packet = self.conn.next_event()
+        await self._flush_mtproto_transport()
         if packet is TransportEvent.DISCONNECT:
             raise Disconnection
         if isinstance(packet, MessagePacket):
@@ -107,6 +125,7 @@ class Client:
 
         self.conn.data_received(recv)
         packet = self.conn.next_event()
+        await self._flush_mtproto_transport()
         if packet is TransportEvent.DISCONNECT:
             raise Disconnection
         if not isinstance(packet, MessagePacket):

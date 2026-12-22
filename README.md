@@ -214,7 +214,7 @@ run both `piltover.app.app` and `piltover.app.worker` with `--rabbitmq-address` 
 - Edit the values in [this file](https://github.com/morethanwords/tweb/blob/f2827d9c19616a560346bd1662665ca30dc54668/src/lib/mtproto/dcConfigurator.ts#L50):
   - Change `` const chosenServer = `wss://...` `` to:
   - ```typescript
-    const chosenServer = `ws://127.0.0.1:3000/proxy`;
+    const chosenServer = `ws://127.0.0.1:3000/apiws`;
     ```
   - Change every datacenter ip and port below, respectively to `127.0.0.1`
     (localhost) and `3000` (websocket proxy port) [here](https://github.com/morethanwords/tweb/blob/f2827d9c19616a560346bd1662665ca30dc54668/src/lib/mtproto/dcConfigurator.ts#L58-L70).
@@ -237,7 +237,7 @@ run both `piltover.app.app` and `piltover.app.worker` with `--rabbitmq-address` 
     ```
 - Edit the values in [this file](https://github.com/Ajaxy/telegram-tt/blob/92d9f0736c3e890af0e1eca37f95fbcee3cd39c3/src/lib/gramjs/Utils.ts#L201):
   - Change every datacenter ip and port below, respectively to `127.0.0.1`
-    (localhost) and `3000` (websocket proxy port) 
+    (localhost) and `4430` (gateway port) 
     [here](https://github.com/Ajaxy/telegram-tt/blob/92d9f0736c3e890af0e1eca37f95fbcee3cd39c3/src/lib/gramjs/Utils.ts#L204-L233).
 - Change `this._args.useWSS ? 443 : 80` 
   in [this line](https://github.com/Ajaxy/telegram-tt/blob/92d9f0736c3e890af0e1eca37f95fbcee3cd39c3/src/lib/gramjs/client/TelegramClient.ts#L353)
@@ -248,10 +248,6 @@ run both `piltover.app.app` and `piltover.app.worker` with `--rabbitmq-address` 
 - Change line (whole line) starting with `connect-src` 
   in [this file](https://github.com/Ajaxy/telegram-tt/blob/92d9f0736c3e890af0e1eca37f95fbcee3cd39c3/webpack.config.ts#L43)
   to `connect-src *;`
-- Run the websocket proxy from piltover
-  - ```shell
-    $ uv run python tools/websocket_proxy.py
-    ```
 - Run with `npm run dev`
 - Wait some time for the app to compile
 - Open the app in your browser (usually `http://127.0.0.1:1234/`)
