@@ -1094,6 +1094,7 @@ async def get_notify_exceptions(request: GetNotifyExceptions, user_id: int) -> U
     ucc = UsersChatsChannels()
     result = []
     for exception in exceptions:
+        # TODO: peer may be None?
         ucc.add_peer(exception.peer)
         result.append(UpdateUpdateNotifySettings(
             peer=exception.peer_to_tl(exception.peer, None),

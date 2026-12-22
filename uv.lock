@@ -1131,11 +1131,11 @@ wheels = [
 
 [[package]]
 name = "mtproto"
-version = "0.3.3"
+version = "0.3.4"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/ef/e5/cbeed97d6c4203485f03a69a24e0e5714f10a11cc47a031b3c8804dfce3e/mtproto-0.3.3.tar.gz", hash = "sha256:971b67c42cfdcf14fdd8140fb69c0e85a5d75547a1ab625ba7f876d08959ca07", size = 29954, upload-time = "2026-12-22T16:47:01.404Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2c/19/09e2fc0ca85fcb7764050506e4543eb3faab1205a39f0f4cba65193919a1/mtproto-0.3.4.tar.gz", hash = "sha256:71300c14e74ba356823cdf17e81a16d912b3944c33a51c60df97b3fa8904a807", size = 30194, upload-time = "2026-12-22T19:40:54.33Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/01/da/b4e22681867b0e3eefc5a860574573d60b42fd356c91ba991800c13da230/mtproto-0.3.3-py3-none-any.whl", hash = "sha256:1c70146f8a7fee8de9ee48b01026a2bd6ac488eb07236468c85ce725dee4e810", size = 39814, upload-time = "2026-12-22T16:47:00.201Z" },
+    { url = "https://files.pythonhosted.org/packages/c2/53/6e35de8e83b3c730f6d1cba9d3fdf9ca7fb31b66094278add126bd94f7fe/mtproto-0.3.4-py3-none-any.whl", hash = "sha256:1f0d839f13c6959bfea3b361c9d4d58b8b309ab116b901c21b14bd86169b8416", size = 40062, upload-time = "2026-12-22T19:40:53.301Z" },
 ]
 
 [package.optional-dependencies]
@@ -1476,7 +1476,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28.1,<1.0.0" },
     { name = "loguru", specifier = ">=0.7.3,<1.0.0" },
     { name = "lru-dict", specifier = ">=1.4.1,<2.0.0" },
-    { name = "mtproto", extras = ["tgcrypto", "http", "ws"], specifier = ">=0.3.3,<0.4.0" },
+    { name = "mtproto", extras = ["tgcrypto", "http", "ws"], specifier = ">=0.3.4,<0.4.0" },
     { name = "pillow", specifier = ">=12.3.0,<13.0.0" },
     { name = "pydantic-settings", specifier = ">=2.15.0,<3.0.0" },
     { name = "pylinkify", git = "https://github.com/RuslanUC/pylinkify.git" },
