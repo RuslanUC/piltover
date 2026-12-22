@@ -8,7 +8,7 @@ from typing import cast
 from uuid import UUID
 
 from tortoise.expressions import Q, F
-from tortoise.transactions import in_transaction, atomic
+from tortoise.transactions import in_transaction
 
 import piltover.app.utils.updates_manager as upd
 from piltover.app.handlers.auth import _validate_phone
