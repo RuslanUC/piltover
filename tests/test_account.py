@@ -9,7 +9,8 @@ from unittest.mock import patch
 import pytest
 from faker import Faker
 from pyrogram.errors import UsernameInvalid, UsernameOccupied, UsernameNotModified, TtlDaysInvalid, AuthKeyUnregistered, \
-    TwoFaConfirmWait, PasswordHashInvalid, ChannelInvalid, ChannelPrivate, UserCreator, PeerIdInvalid
+    TwoFaConfirmWait, PasswordHashInvalid, ChannelInvalid, ChannelPrivate, UserCreator, PeerIdInvalid, \
+    UsernameNotOccupied
 from pyrogram.raw.all import layer as pyrogram_layer
 from pyrogram.raw.core import TLRequest
 from pyrogram.raw.functions import InvokeWithLayer
@@ -24,7 +25,8 @@ from pyrogram.raw.types.auth import SentCode as TLSentCode
 from pyrogram.utils import compute_password_check, get_channel_id
 
 from piltover.config import APP_CONFIG
-from piltover.db.models import User, UserPassword, SentCode, PhoneCodePurpose, TaskIqScheduledDeleteUser
+from piltover.db.models import User, UserPassword, SentCode, PhoneCodePurpose, TaskIqScheduledDeleteUser, \
+    ProtectedUsername
 from piltover.tl.layer_info import layer as piltover_layer
 from piltover.tl.types import UserFull
 from tests._account_compat import UpdatePersonalChannelCompat, UsersUserFullCompat
@@ -718,3 +720,27 @@ async def test_save_wallpaper(client_with_auth: ClientFactory) -> None:
 
     installed = await client.invoke(GetWallPapers(hash=0))
     assert [wallpaper.id for wallpaper in installed.wallpapers] == [uploaded.id]
+
+
+@pytest.mark.real_auth
+@pytest.mark.asyncio
+async def test_delete_account_frees_username(client_fake: ClientFactorySync) -> None:
+    APP_CONFIG.username_change_protection_seconds = 60
+
+    client1 = client_fake()
+    client2 = client_fake()
+    first_username = "deleted_account_username"
+    second_username = "deleted_account_username2"
+
+    async with client2:
+        async with client1:
+            async with client1.expect_updates_m(UpdateUserName):
+                await client1.set_username(first_username)
+            async with client1.expect_updates_m(UpdateUserName):
+                await client1.set_username(second_username)
+
+            await client1.invoke(DeleteAccount(reason="testing"))
+
+        assert await client2.invoke(CheckUsername(username=second_username))
+        with pytest.raises(UsernameNotOccupied):
+            await client2.get_users(second_username)

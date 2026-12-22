@@ -21,7 +21,7 @@ from piltover.db.enums import PrivacyRuleKeyType, UserStatus, PushTokenType, Pee
 from piltover.db.models import User, UserAuthorization, Peer, Presence, Username, UserPassword, PrivacyRule, \
     UserPasswordReset, SentCode, PhoneCodePurpose, Theme, Wallpaper, WallpaperSettings, \
     InstalledWallpaper, PeerColorOption, UserPersonalChannel, PeerNotifySettings, File, UserBackgroundEmojis, \
-    TaskIqScheduledDeleteUser, UserEmojiStatus, AuthKey, Channel, ProtectedUsername, UploadingFileBase
+    TaskIqScheduledDeleteUser, UserEmojiStatus, AuthKey, Channel, ProtectedUsername, UploadingFileBase, UserPhoto
 from piltover.enums import ReqHandlerFlags
 from piltover.exceptions import ErrorRpc, Unreachable
 from piltover.session import SessionManager
@@ -651,27 +651,31 @@ async def confirm_phone(request: ConfirmPhone, user_id: int) -> bool:
     return True
 
 
-@atomic()
 async def _delete_account(user_id: int) -> None:
-    await User.filter(id=user_id).update(
-        deleted=True,
-        phone_number=None,
-        first_name="",
-        last_name=None,
-        about=None,
-        birthday=None,
-        version=F("version") + 1,
-    )
+    async with in_transaction():
+        await User.filter(id=user_id).update(
+            deleted=True,
+            phone_number=None,
+            first_name="",
+            last_name=None,
+            about=None,
+            birthday=None,
+            version=F("version") + 1,
+        )
 
-    auths = await UserAuthorization.filter(user_id=user_id)
+        await Username.filter(user_id=user_id).delete()
+        await ProtectedUsername.filter(user_id=user_id).delete()
+        await UserPhoto.filter(user_id=user_id).delete()
 
-    auth_ids = [auth.id for auth in auths]
-    key_ids = [auth.key_id for auth in auths]
-    key_ids.extend(await AuthKey.get_temp_ids_bulk(key_ids))
+        auths = await UserAuthorization.filter(user_id=user_id)
 
-    await UserAuthorization.filter(id__in=auth_ids).delete()
+        auth_ids = [auth.id for auth in auths]
+        key_ids = [auth.key_id for auth in auths]
+        key_ids.extend(await AuthKey.get_temp_ids_bulk(key_ids))
 
-    await SessionManager.send(UpdatesTooLong(), key_id=key_ids, auth_id=auth_ids)
+        await UserAuthorization.filter(user_id=user_id).delete()
+
+    await SessionManager.send(UpdatesTooLong(), user_id=user_id, key_id=key_ids, auth_id=auth_ids)
 
 
 @handler.on_request(
