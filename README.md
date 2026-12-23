@@ -214,16 +214,12 @@ run both `piltover.app.app` and `piltover.app.worker` with `--rabbitmq-address` 
 - Edit the values in [this file](https://github.com/morethanwords/tweb/blob/f2827d9c19616a560346bd1662665ca30dc54668/src/lib/mtproto/dcConfigurator.ts#L50):
   - Change `` const chosenServer = `wss://...` `` to:
   - ```typescript
-    const chosenServer = `ws://127.0.0.1:3000/apiws`;
+    const chosenServer = `ws://127.0.0.1:4430/apiws`;
     ```
   - Change every datacenter ip and port below, respectively to `127.0.0.1`
-    (localhost) and `3000` (websocket proxy port) [here](https://github.com/morethanwords/tweb/blob/f2827d9c19616a560346bd1662665ca30dc54668/src/lib/mtproto/dcConfigurator.ts#L58-L70).
+    (localhost) and `4430` (gateway port) [here](https://github.com/morethanwords/tweb/blob/f2827d9c19616a560346bd1662665ca30dc54668/src/lib/mtproto/dcConfigurator.ts#L58-L70).
 - Edit the values in [this file](https://github.com/morethanwords/tweb/blob/f2827d9c19616a560346bd1662665ca30dc54668/src/lib/mtproto/rsaKeysManager.ts#L69-L78):
   - Change the `modulus` to the **lowercase** string of `prime` obtained previously
-- Run the websocket proxy from piltover
-  - ```shell
-    $ uv run python tools/websocket_proxy.py
-    ```
 - Run with `npm start`
 - Wait some time for the app to compile
 - Open the app in your browser (usually `https://0.0.0.0:8080/`)
