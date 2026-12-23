@@ -152,8 +152,8 @@ async def update_username(request: UpdateUsername, user_id: int) -> bool:
             channel.hidden_prehistory = False
             await channel.save(update_fields=["min_available_id", "hidden_prehistory"])
 
-        await Channel.filter(id=channel.id).update(version=F("version") + 1)
-        await channel.refresh_from_db(["version"])
+        await Channel.filter(id=channel.id).update(version=F("version") + 1, is_public=bool(request.username))
+        await channel.refresh_from_db(["version", "is_public"])
 
     await upd.update_channel(channel)
     return True
@@ -534,7 +534,7 @@ async def get_messages(request: GetMessages, user_id: int) -> Messages | Message
 
     participant = await channel.get_participant(user_id, True)
     participant_is_banned = participant is not None and bool(participant.banned_rights & ChatBannedRights.VIEW_MESSAGES)
-    channel_is_public = channel.nojoin_allow_view or await Username.filter(channel=channel).exists()
+    channel_is_public = channel.nojoin_allow_view or channel.is_public
     if (not channel_is_public and participant is None) or participant_is_banned:
         raise ErrorRpc(error_code=400, error_message="CHAT_RESTRICTED")
 
@@ -1224,7 +1224,7 @@ async def join_channel(request: JoinChannel, user_id: int) -> Updates:
         if participant.banned_rights & ChatBannedRights.VIEW_MESSAGES:
             raise ErrorRpc(error_code=406, error_message="CHANNEL_PRIVATE", reason="banned")
 
-    if not await Username.filter(channel=channel).exists():
+    if not channel.is_public:
         if not channel.is_discussion:
             raise ErrorRpc(error_code=406, error_message="CHANNEL_PRIVATE", reason="not a discussion")
         linked_channel = await Channel.get_or_none(
@@ -1300,7 +1300,7 @@ async def toggle_pre_history_hidden(request: TogglePreHistoryHidden, user_id: in
     if not channel.admin_has_permission(participant, ChatAdminRights.CHANGE_INFO):
         raise ErrorRpc(error_code=403, error_message="CHAT_ADMIN_REQUIRED")
 
-    if await Username.filter(channel=channel).exists():
+    if channel.is_public:
         raise ErrorRpc(error_code=400, error_message="CHAT_LINK_EXISTS")
 
     channel.min_available_id = cast(

@@ -82,6 +82,7 @@ class Channel(ChatBase):
     emojiset: models.Stickerset | None = NullableFKSetNullR("models.Stickerset", "channel_emojis")
     wallpaper: models.Wallpaper | None = NullableFKSetNull("models.Wallpaper")
     admins_count: int = fields.SmallIntField(default=0)
+    is_public: bool = fields.BooleanField(default=False)
 
     accent_color_id: int | None
     profile_color_id: int | None

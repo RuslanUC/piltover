@@ -10,7 +10,7 @@ from PIL import Image
 from faker import Faker
 from pyrogram.errors import UsernameOccupied, PasswordMissing, PasswordHashInvalid, \
     ChatAdminRequired, UserIdInvalid, PeerIdInvalid, ChannelPrivate, Forbidden, InviteHashExpired, UsernameNotModified, \
-    ChatTitleEmpty, ChatAboutTooLong, RightForbidden, UsersTooMuch
+    ChatTitleEmpty, ChatAboutTooLong, RightForbidden, UsersTooMuch, NotAcceptable
 from pyrogram.raw.functions.account import GetPassword
 from pyrogram.raw.functions.channels import EditCreator, DeleteHistory, CheckUsername
 from pyrogram.raw.functions.messages import SendMessage, ForwardMessages
@@ -1014,6 +1014,60 @@ async def test_channel_supergroup_unban_non_participant(
     await client1.unban_chat_member(channel.id, user2.id)
 
     assert not await ChatParticipant.filter(channel=channel_db, user=user2_db).exists()
+
+
+@pytest.mark.asyncio
+async def test_forward_from_public_channel_without_join(
+        channel_with_clients: ChannelWithClientsFactory, client_with_auth: ClientFactory, faker: Faker,
+) -> None:
+    channel, (client1,) = await channel_with_clients(clients_run=True, resolve_channel=True)
+    client2 = await client_with_auth(run=True)
+
+    channel_username = faker.user_name()
+    async with client1.expect_updates_m(UpdateChannel):
+        await client1.set_chat_username(channel.id, channel_username)
+
+    message = await client1.send_message(channel.id, "test forward")
+
+    messages = [m async for m in client2.get_chat_history(channel_username)]
+    assert len(messages) == 1
+    assert messages[0].id == message.id
+
+    await client2.forward_messages("me", channel_username, messages[0].id)
+
+    forwarded = [m async for m in client2.get_chat_history("me")]
+    assert len(forwarded) == 1
+    assert forwarded[0].text == "test forward"
+
+
+@pytest.mark.asyncio
+async def test_forward_from_channel_after_username_removed(
+        channel_with_clients: ChannelWithClientsFactory, client_with_auth: ClientFactory, faker: Faker,
+) -> None:
+    channel, (client1,) = await channel_with_clients(clients_run=True, resolve_channel=True)
+    client2 = await client_with_auth(run=True)
+
+    channel_username = faker.user_name()
+    async with client1.expect_updates_m(UpdateChannel):
+        await client1.set_chat_username(channel.id, channel_username)
+
+    message = await client1.send_message(channel.id, "test forward")
+
+    messages = [m async for m in client2.get_chat_history(channel_username)]
+    assert len(messages) == 1
+
+    await client2.forward_messages("me", channel_username, message.id)
+
+    async with client1.expect_updates_m(UpdateChannel):
+        await client1.set_chat_username(channel.id, None)
+
+    with pytest.raises(NotAcceptable, match="CHAT_RESTRICTED"):
+        await client2.forward_messages("me", channel.id, message.id)
+
+    async with client1.expect_updates_m(UpdateChannel):
+        await client1.set_chat_username(channel.id, channel_username)
+
+    await client2.forward_messages("me", channel.id, message.id)
 
 
 # TODO: add tests for restricting chat members (including restricting before join)
