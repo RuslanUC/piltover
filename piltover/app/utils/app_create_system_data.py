@@ -822,16 +822,34 @@ async def create_system_data(
         with open(auth_countries_file) as f:  # noqa: ASYNC230
             countries = json.load(f)
 
+        country_ids: dict[str, int] = dict(await AuthCountry.all().values_list("iso2", "id"))
+        countries_to_create = [
+            AuthCountry(iso2=country["iso2"], name=country["name"], hidden=country["hidden"])
+            for country in countries
+            if country["iso2"] not in country_ids
+        ]
+        if countries_to_create:
+            await AuthCountry.bulk_create(countries_to_create)
+            country_ids = dict(await AuthCountry.all().values_list("iso2", "id"))
+
+        existing_codes: set[tuple[int, str]] = set(
+            await AuthCountryCode.all().values_list("country_id", "code")
+        )
+        codes_to_create = []
         for country in countries:
-            auth_country, _ = await AuthCountry.get_or_create(iso2=country["iso2"], defaults={
-                "name": country["name"],
-                "hidden": country["hidden"],
-            })
+            country_id = country_ids[country["iso2"]]
             for code in country["codes"]:
-                await AuthCountryCode.get_or_create(country=auth_country, code=code["code"], defaults={
-                    "prefixes": code["prefixes"],
-                    "patterns": code["patterns"],
-                })
+                if (country_id, code["code"]) in existing_codes:
+                    continue
+                existing_codes.add((country_id, code["code"]))
+                codes_to_create.append(AuthCountryCode(
+                    country_id=country_id,
+                    code=code["code"],
+                    prefixes=code["prefixes"],
+                    patterns=code["patterns"],
+                ))
+        if codes_to_create:
+            await AuthCountryCode.bulk_create(codes_to_create)
 
     if reactions:
         await _create_reactions(args)
