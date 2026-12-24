@@ -3,7 +3,7 @@ import bisect
 import ctypes
 import os
 import re
-from asyncio import get_event_loop, gather, sleep
+from asyncio import get_event_loop, gather, sleep, get_running_loop
 from concurrent.futures.thread import ThreadPoolExecutor
 from contextlib import ExitStack
 from hashlib import md5
@@ -103,12 +103,15 @@ image_executor = ThreadPoolExecutor(thread_name_prefix="ImageResizeWorker")
 video_executor = ThreadPoolExecutor(thread_name_prefix="VideoMetadataWorker")
 
 
-def _resize_image_internal(
-        location: str, to_size: int, out_format: str | None, force_resize: bool,
-) -> tuple[BytesIO | None, int, int]:
+def _load_image(location: str) -> Image:
     img = img_open(location)
     img.load()
+    return img
 
+
+def _resize_image_internal(
+        img: Image, to_size: int, out_format: str | None, force_resize: bool,
+) -> tuple[BytesIO | None, int, int]:
     width, height = img.size
     factor = to_size / max(width, height)
     if factor > 1 and not force_resize:
@@ -139,10 +142,13 @@ async def resize_photo(
     else:
         location = await storage.photos.get_location(file_id, suffix)
 
+    loop = get_running_loop()
+    image = await loop.run_in_executor(image_executor, _load_image, location)
+
     tasks = [
-        get_event_loop().run_in_executor(
+        loop.run_in_executor(
             image_executor, _resize_image_internal,
-            location, PHOTOSIZE_TO_INT[size] if force_sizes is None else force_sizes[idx], out_format,
+            image, PHOTOSIZE_TO_INT[size] if force_sizes is None else force_sizes[idx], out_format,
             (force_resize_all or (idx == 0)),
         )
         for idx, size in enumerate(sizes)
