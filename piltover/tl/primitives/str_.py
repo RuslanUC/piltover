@@ -22,20 +22,12 @@ class Bytes(bytes):
 
     @classmethod
     def write(cls, value: bytes) -> bytes:
-        result = b""
         ln = len(value)
-        if ln >= 0xFE:
-            result += bytes([254])
-            result += int.to_bytes(ln, 3, "little")
-        else:
-            result += bytes([ln])
+        header = b"\xfe" + ln.to_bytes(3, "little") if ln >= 0xFE else bytes([ln])
 
-        result += value
-        padding = len(result) % 4
-        if padding:
-            result += b"\x00" * (4 - padding)
-
-        return result
+        if padding := -(ln + len(header)) % 4:
+            return header + value + b"\x00" * padding
+        return header + value
 
 
 class String(str):

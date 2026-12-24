@@ -9,20 +9,28 @@ class Int(int):
     SIZE = BIT_SIZE // 8
     STRUCT_FMT_I = Struct("<i")
     STRUCT_FMT_U = Struct("<I")
+    PACK_I = STRUCT_FMT_I.pack
+    PACK_U = STRUCT_FMT_U.pack
+    UNPACK_I = STRUCT_FMT_I.unpack
+    UNPACK_U = STRUCT_FMT_U.unpack
 
     @classmethod
     def read_bytes(cls, data: bytes, signed: bool = True) -> int:
         if signed:
-            return cls.STRUCT_FMT_I.unpack(data)[0]
-        return cls.STRUCT_FMT_U.unpack(data)[0]
+            return cls.UNPACK_I(data)[0]
+        return cls.UNPACK_U(data)[0]
 
     @classmethod
     def read(cls, stream: BytesIO, signed: bool = True) -> int:
-        return cls.read_bytes(stream.read(cls.SIZE), signed)
+        if signed:
+            return cls.UNPACK_I(stream.read(cls.SIZE))[0]
+        return cls.UNPACK_U(stream.read(cls.SIZE))[0]
 
     @classmethod
     def write(cls, value: int, signed: bool = True) -> bytes:
-        return value.to_bytes(cls.SIZE, "little", signed=signed)
+        if signed:
+            return cls.PACK_I(value)
+        return cls.PACK_U(value)
 
 
 class Long(Int):
@@ -30,6 +38,10 @@ class Long(Int):
     SIZE = BIT_SIZE // 8
     STRUCT_FMT_I = Struct("<q")
     STRUCT_FMT_U = Struct("<Q")
+    PACK_I = STRUCT_FMT_I.pack
+    PACK_U = STRUCT_FMT_U.pack
+    UNPACK_I = STRUCT_FMT_I.unpack
+    UNPACK_U = STRUCT_FMT_U.unpack
 
 
 class BigInt(Int):
@@ -40,6 +52,14 @@ class BigInt(Int):
     @classmethod
     def read_bytes(cls, data: bytes, signed: bool = True) -> int:
         return int.from_bytes(data[:cls.SIZE], "little", signed=signed)
+
+    @classmethod
+    def read(cls, stream: BytesIO, signed: bool = True) -> int:
+        return cls.read_bytes(stream.read(cls.SIZE), signed)
+
+    @classmethod
+    def write(cls, value: int, signed: bool = True) -> bytes:
+        return value.to_bytes(cls.SIZE, "little", signed=signed)
 
 
 class Int128(BigInt):
