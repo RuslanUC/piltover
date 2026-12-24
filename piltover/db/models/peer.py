@@ -98,39 +98,51 @@ type PeerProtocolFullOwnedT = PeerProtocolFull[
 
 
 def peer_is_self(peer: PeerProtocolFull) -> TypeGuard[PeerProtocolFullSelfT]:
+    if not peer_is_self_min(peer):
+        return False
     if not peer_is_full(peer):
         raise RuntimeError("Expected full peer, got min")
-    return bool(peer_is_self_min(peer))
+    return True
 
 
 def peer_is_user(peer: PeerProtocolFull) -> TypeGuard[PeerProtocolFullUserT]:
+    if not peer_is_user_min(peer):
+        return False
     if not peer_is_full(peer):
         raise RuntimeError("Expected full peer, got min")
-    return bool(peer_is_user_min(peer))
+    return True
 
 
 def peer_is_self_or_user(peer: PeerProtocolFull) -> TypeGuard[PeerProtocolFullUserT]:
+    if not peer_is_self_or_user_min(peer):
+        return False
     if not peer_is_full(peer):
         raise RuntimeError("Expected full peer, got min")
-    return bool(peer_is_self_or_user_min(peer))
+    return True
 
 
 def peer_is_chat(peer: PeerProtocolFull) -> TypeGuard[PeerProtocolFullChatT]:
+    if not peer_is_chat_min(peer):
+        return False
     if not peer_is_full(peer):
         raise RuntimeError("Expected full peer, got min")
-    return bool(peer_is_chat_min(peer))
+    return True
 
 
 def peer_is_channel(peer: PeerProtocolFull) -> TypeGuard[PeerProtocolFullChannelT]:
+    if not peer_is_channel_min(peer):
+        return False
     if not peer_is_full(peer):
         raise RuntimeError("Expected full peer, got min")
-    return bool(peer_is_channel_min(peer))
+    return True
 
 
 def peer_is_owned(peer: PeerProtocolFull) -> TypeGuard[PeerProtocolFullOwnedT]:
+    if not peer_is_owned_min(peer):
+        return False
     if not peer_is_full(peer):
         raise RuntimeError("Expected full peer, got min")
-    return bool(peer_is_owned_min(peer))
+    return True
 
 
 def peer_is_full(peer: PeerProtocolMin) -> TypeGuard[PeerProtocolFull]:
