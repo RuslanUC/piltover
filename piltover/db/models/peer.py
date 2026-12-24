@@ -134,7 +134,13 @@ def peer_is_owned(peer: PeerProtocolFull) -> TypeGuard[PeerProtocolFullOwnedT]:
 
 
 def peer_is_full(peer: PeerProtocolMin) -> TypeGuard[PeerProtocolFull]:
-    return hasattr(peer, "user") and hasattr(peer, "chat") and hasattr(peer, "channel")
+    if peer.user_id is not None:
+        return hasattr(peer, "_user")
+    if peer.chat_id is not None:
+        return hasattr(peer, "_chat")
+    if peer.channel_id is not None:
+        return hasattr(peer, "_channel")
+    return False
 
 
 _LAST_MESSAGE_SYNC_SQL = f"""
@@ -356,39 +362,39 @@ class Peer(Model):
         return []
 
     def to_tl(self) -> PeerUser | PeerChat | PeerChannel:
-        if peer_is_self(self):
+        if peer_is_self_min(self):
             return PeerUser(user_id=self.owner_id)
-        if peer_is_user(self):
+        if peer_is_user_min(self):
             return PeerUser(user_id=self.user_id)
-        if peer_is_chat(self):
+        if peer_is_chat_min(self):
             return PeerChat(chat_id=models.Chat.make_id_from(self.chat_id))
-        if peer_is_channel(self):
+        if peer_is_channel_min(self):
             return PeerChannel(channel_id=models.Channel.make_id_from(self.channel_id))
 
         raise Unreachable
 
     def target_id_raw(self) -> int:
-        if peer_is_self(self):
+        if peer_is_self_min(self):
             return self.user_id
-        if peer_is_user(self):
+        if peer_is_user_min(self):
             return self.user_id
-        if peer_is_chat(self):
+        if peer_is_chat_min(self):
             return self.chat_id
-        if peer_is_channel(self):
+        if peer_is_channel_min(self):
             return self.channel_id
 
         raise Unreachable
 
     def to_input_peer(self, self_is_user: bool = False) -> InputOnlyPeers:
-        if peer_is_self(self):
+        if peer_is_self_min(self):
             if self_is_user:
                 return InputPeerUser(user_id=self.user_id, access_hash=-1)
             return InputPeerSelf()
-        if peer_is_user(self):
+        if peer_is_user_min(self):
             return InputPeerUser(user_id=self.user_id, access_hash=-1)
-        if peer_is_chat(self):
+        if peer_is_chat_min(self):
             return InputPeerChat(chat_id=models.Chat.make_id_from(self.chat_id))
-        if peer_is_channel(self):
+        if peer_is_channel_min(self):
             return InputPeerChannel(channel_id=models.Channel.make_id_from(self.channel_id), access_hash=-1)
 
         raise Unreachable
@@ -409,11 +415,11 @@ class Peer(Model):
         if (owner_id := getattr(self, "owner_id", None)) is not None:
             obj_fields.append(f"owner_id={owner_id!r}")
 
-        if peer_is_self_or_user(self):
+        if peer_is_self_or_user_min(self):
             obj_fields.append(f"user_id={self.user_id}")
-        elif peer_is_chat(self):
+        elif peer_is_chat_min(self):
             obj_fields.append(f"chat_id={self.chat_id}")
-        elif peer_is_channel(self):
+        elif peer_is_channel_min(self):
             obj_fields.append(f"channel_id={self.channel_id}")
         else:
             raise Unreachable
