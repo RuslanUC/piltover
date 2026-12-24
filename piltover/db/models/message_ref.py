@@ -648,7 +648,7 @@ class MessageRef(Model):
             if unhide_dialog:
                 await models.Dialog.create_or_unhide_bulk(peers)
 
-            refs = await cls.filter(content=content).only("id", "peer_id")
+            refs = await cls.filter(peer_id__in=[peer.id for peer in peers], content=content).only("id", "peer_id")
 
         ref_by_peer = {ref.peer_id: ref.id for ref in refs}
         notsaved_ref_by_peer = {ref.peer.id: ref for ref in refs_to_create}
