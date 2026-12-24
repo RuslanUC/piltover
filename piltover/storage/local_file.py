@@ -1,3 +1,4 @@
+import asyncio
 import os
 from pathlib import Path
 from uuid import UUID
@@ -9,9 +10,25 @@ from loguru import logger
 from .base import BaseStorage, BaseStorageComponent, StorageType, StorageBuffer
 
 
-async def async_touch(path: Path) -> None:
-    async with aiofiles.open(path, "a"):
-        ...
+def _read_part(path: Path, offset: int, length: int) -> bytes:
+    with open(path, "rb") as f:
+        f.seek(offset)
+        return f.read(length)
+
+
+def _write_part(path: Path, offset: int, data: StorageBuffer, truncate: bool) -> None:
+    fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o666)
+    try:
+        file = os.fdopen(fd, "r+b")
+    except BaseException:
+        os.close(fd)
+        raise
+
+    with file:
+        file.seek(offset)
+        file.write(data)
+        if truncate:
+            file.truncate(len(data))
 
 
 class LocalFileStorageComponent(BaseStorageComponent):
@@ -28,9 +45,7 @@ class LocalFileStorageComponent(BaseStorageComponent):
         file_path = self._dir / file_name
 
         try:
-            async with aiofiles.open(file_path, "rb") as f:
-                await f.seek(offset)
-                return await f.read(length)
+            return await asyncio.to_thread(_read_part, file_path, offset, length)
         except FileNotFoundError:
             logger.warning(f"Requested file {file_path} does not exist, even tho it should")
             return None
@@ -84,14 +99,8 @@ class LocalFileStorage(BaseStorage):
             file_name += ".last"
 
         file_path = self._uploading_big_dir / file_name
-        await async_touch(file_path)
-
-        async with aiofiles.open(file_path, "r+b") as f:
-            if not is_last:
-                await f.seek(part_id * part_size)
-            await f.write(data)
-            if is_last:
-                await f.truncate(len(data))
+        offset = 0 if is_last else part_id * part_size
+        await asyncio.to_thread(_write_part, file_path, offset, data, is_last)
 
     async def save_small_part(
             self, file_id: UUID, part_id: int, data: StorageBuffer, suffix: str | None = None,
@@ -104,11 +113,7 @@ class LocalFileStorage(BaseStorage):
             file_name += f".part{part_id}"
 
         file_path = self._uploading_small_dir / file_name
-        await async_touch(file_path)
-
-        async with aiofiles.open(file_path, "r+b") as f:
-            await f.write(data)
-            await f.truncate(len(data))
+        await asyncio.to_thread(_write_part, file_path, 0, data, True)
 
     async def finalize_big_upload_as(
             self, file_id: UUID, as_: StorageType, parts_num: int, part_size: int, suffix: str | None = None,
@@ -140,9 +145,12 @@ class LocalFileStorage(BaseStorage):
             if size == truncate_to_size:
                 return
 
-            if last_part_path.exists():
+            try:
                 async with aiofiles.open(last_part_path, "rb") as f_in:
                     await f_out.write(await f_in.read())
+            except FileNotFoundError:
+                pass
+            else:
                 await aiofiles.os.remove(last_part_path)
 
     async def finalize_small_upload_as(
