@@ -248,20 +248,24 @@ class User(Model):
             usernames = {}
 
         if user_ids:
-            background_emojis = {
-                emojis.user_id: emojis
-                for emojis in await models.UserBackgroundEmojis.filter(
-                    user_id__in=[
-                        user.id
-                        for user in users
-                        if (
-                                not user.bot
-                                and user.id not in cached_users
-                                and not user.background_emojis_prefetched
-                        )
-                    ],
+            fetch_background_emojis_ids = [
+                user.id
+                for user in users
+                if (
+                        not user.bot
+                        and user.id not in cached_users
+                        and not user.background_emojis_prefetched
                 )
-            }
+            ]
+            if fetch_background_emojis_ids:
+                background_emojis = {
+                    emojis.user_id: emojis
+                    for emojis in await models.UserBackgroundEmojis.filter(
+                        user_id__in=fetch_background_emojis_ids,
+                    )
+                }
+            else:
+                background_emojis = {}
             for user in users:
                 if user.background_emojis_prefetched:
                     background_emojis[user.id] = cast(models.UserBackgroundEmojis, user.background_emojis)
@@ -269,22 +273,26 @@ class User(Model):
             background_emojis = {}
 
         if bot_ids:
-            bot_versions = dict(
-                cast(
-                    list[tuple[int, int]],
-                    await models.BotInfo.filter(
-                        user_id__in=[
-                            user.id
-                            for user in users
-                            if (
-                                    user.bot
-                                    and user.id not in cached_users
-                                    and not user.bot_info_prefetched
-                            )
-                        ],
-                    ).values_list("user_id", "version")
+            fetch_bot_versions_ids = [
+                user.id
+                for user in users
+                if (
+                        user.bot
+                        and user.id not in cached_users
+                        and not user.bot_info_prefetched
                 )
-            )
+            ]
+            if fetch_bot_versions_ids:
+                bot_versions = dict(
+                    cast(
+                        list[tuple[int, int]],
+                        await models.BotInfo.filter(
+                            user_id__in=fetch_bot_versions_ids,
+                        ).values_list("user_id", "version")
+                    )
+                )
+            else:
+                bot_versions = {}
             for user in users:
                 if user.bot_info_prefetched:
                     bot_versions[user.id] = user.bot_info.version
@@ -302,20 +310,24 @@ class User(Model):
             photos = {}
 
         if user_ids:
-            emoji_statuses = {
-                status.user_id: status
-                for status in await models.UserEmojiStatus.filter(
-                    user_id__in=[
-                        user.id
-                        for user in users
-                        if (
-                                not user.bot
-                                and user.id not in cached_users
-                                and not user.emoji_status_prefetched
-                        )
-                    ],
+            fetch_emoji_statuses_ids = [
+                user.id
+                for user in users
+                if (
+                        not user.bot
+                        and user.id not in cached_users
+                        and not user.emoji_status_prefetched
                 )
-            }
+            ]
+            if fetch_emoji_statuses_ids:
+                emoji_statuses = {
+                    status.user_id: status
+                    for status in await models.UserEmojiStatus.filter(
+                        user_id__in=fetch_emoji_statuses_ids,
+                    )
+                }
+            else:
+                emoji_statuses = {}
             for user in users:
                 if user.emoji_status_prefetched:
                     emoji_statuses[user.id] = cast(models.UserEmojiStatus, user.emoji_status)
@@ -323,16 +335,20 @@ class User(Model):
             emoji_statuses = {}
 
         if user_ids:
-            presences = {
-                presence.user_id: presence
-                for presence in await models.Presence.filter(
-                    user_id__in=[
-                        user.id
-                        for user in users
-                        if not user.bot and not user.presence_prefetched
-                    ],
-                ).only("user_id", "last_seen")
-            }
+            fetch_presences_ids = [
+                user.id
+                for user in users
+                if not user.bot and not user.presence_prefetched
+            ]
+            if fetch_presences_ids:
+                presences = {
+                    presence.user_id: presence
+                    for presence in await models.Presence.filter(
+                        user_id__in=fetch_presences_ids,
+                    ).only("user_id", "last_seen")
+                }
+            else:
+                presences = {}
             for user in users:
                 if user.presence_prefetched:
                     presences[user.id] = cast(models.Presence, user.presence)

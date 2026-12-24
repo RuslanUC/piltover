@@ -32,6 +32,7 @@ USER_SELECT_ONLY = (
 
     "background_emojis__id", "background_emojis__accent_emoji_id", "background_emojis__profile_emoji_id",
     "bot_info__id", "bot_info__version",
+    "username__username",
     "emoji_status__id", "emoji_status__emoji_id", "emoji_status__until",
     "presence__id", "presence__last_seen",
 )
