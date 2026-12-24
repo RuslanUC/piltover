@@ -45,6 +45,10 @@ class ChatParticipant(Model):
             ("user", "channel"),
             ("user_id", "chat_channel_id"),
         )
+        indexes = (
+            ("channel_id", "invited_at"),
+            ("chat_id", "invited_at"),
+        )
 
     @property
     def chat_or_channel(self) -> models.Chat | models.Channel:
