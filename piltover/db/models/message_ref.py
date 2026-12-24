@@ -836,8 +836,9 @@ class MessageRef(Model):
 
             total_reactions = 0
 
+            message_reactions = reactions.get(ref.content_id, ())
             reaction_results = []
-            for reaction_id, custom_emoji_id, reaction_emoji, msg_count in reactions[ref.content_id]:
+            for reaction_id, custom_emoji_id, reaction_emoji, msg_count in message_reactions:
                 if reaction_id is not None:
                     reaction = ReactionEmoji(emoticon=reaction_emoji)
                 elif custom_emoji_id is not None:
@@ -857,7 +858,8 @@ class MessageRef(Model):
             recent_reactions = None
             if can_see_list and total_reactions <= 5:
                 recent_reactions = []
-                recent_to_fetch.append((ref, recent_reactions))
+                if message_reactions:
+                    recent_to_fetch.append((ref, recent_reactions))
 
             results.append(MessageReactions(
                 min=ref.content_id not in user_reactions and ref.content.author_id != user_id,
