@@ -13,6 +13,7 @@ from piltover.db.models import UserAuthorization, State, Update, Peer, ChannelUp
 from piltover.enums import ReqHandlerFlags
 from piltover.exceptions import ErrorRpc
 from piltover.tl import UpdateChannelTooLong
+from piltover.tl.base import Message as TLMessageBase
 from piltover.tl.base.updates import Difference as TLDifferenceBase, ChannelDifference as TLChannelDifferenceBase
 from piltover.tl.functions.updates import GetState, GetDifference, GetDifference_133, GetChannelDifference
 from piltover.tl.types.updates import State as TLState, Difference, ChannelDifferenceEmpty, DifferenceEmpty, \
@@ -96,7 +97,6 @@ async def get_difference(request: GetDifference | GetDifference_133, user_id: in
         user_id=user_id, pts__gt=request.pts, pts__lte=max_pts,
     ).order_by("pts").limit(500).select_related(
         "peer", "dialog", "draft", "encrypted_chat", "authorization", "stickerset", "stickerset__thumb",
-        *Update.MESSAGE_PREFETCH_MAYBECACHED,
     )
     new_secret = await SecretUpdate.filter(
         authorization_id=ctx.auth_id, id__gt=last_local_secret_id
@@ -108,11 +108,14 @@ async def get_difference(request: GetDifference | GetDifference_133, user_id: in
         for update in new_updates
         if update.update_type is UpdateType.NEW_MESSAGE
     }
-    all_messages_to_format = [update.message for update in new_updates if update.message is not None]
-    all_messages = {
-        message.id: message
-        for message in await MessageRef.to_tl_bulk_maybecached(all_messages_to_format, user_id)
-    }
+    message_ids_to_format = [update.message_id for update in new_updates if update.message_id is not None]
+    all_messages: dict[int, TLMessageBase] = {}
+    if message_ids_to_format:
+        messages_to_format = await MessageRef.filter(id__in=message_ids_to_format).select_related("content")
+        all_messages = {
+            message.id: message
+            for message in await MessageRef.to_tl_bulk_maybecached(messages_to_format, user_id)
+        }
 
     if not new_updates and not new_secret:
         return DifferenceEmpty(
@@ -123,7 +126,7 @@ async def get_difference(request: GetDifference | GetDifference_133, user_id: in
     new_messages = [
         all_messages[update.message_id]
         for update in new_updates
-        if update.update_type is UpdateType.NEW_MESSAGE and update.message is not None
+        if update.update_type is UpdateType.NEW_MESSAGE and update.message_id in all_messages
     ]
     new_secret_messages = []
     other_updates = []

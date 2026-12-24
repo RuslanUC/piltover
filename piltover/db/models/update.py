@@ -78,9 +78,6 @@ class Update(Model):
             ("user_id", "pts"),
         )
 
-    # TODO: remove "message__peer__channel"?
-    MESSAGE_PREFETCH_MAYBECACHED = ("message", "message__peer", "message__content", "message__peer__channel")
-
     # TODO: add to_tl_bulk
 
     async def to_tl(
@@ -97,7 +94,7 @@ class Update(Model):
                 )
 
             case UpdateType.MESSAGE_EDIT:
-                if self.message is None or self.message_id is None:
+                if self.message_id is None or self.message_id not in formatted_messages:
                     return None
 
                 return UpdateEditMessage(
@@ -430,7 +427,7 @@ class Update(Model):
                 )
 
             case UpdateType.NEW_SCHEDULED_MESSAGE:
-                if self.message is None or self.message_id is None:
+                if self.message_id is None or self.message_id not in formatted_messages:
                     return None
 
                 return UpdateNewScheduledMessage(message=formatted_messages[self.message_id])
