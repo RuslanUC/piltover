@@ -31,11 +31,12 @@ def rsa_decrypt(data: bytes, public_key: RSAPublicKey, private_key: RSAPrivateKe
     private = private_key.private_numbers()
     public = public_key.public_numbers()
 
-    return gmpy2.powmod(
-        int.from_bytes(data, "big", signed=False),
-        private.d,
-        public.n,
-    ).to_bytes(256, "big", signed=False)
+    cipher = int.from_bytes(data, "big", signed=False) % public.n
+    gmpy2.from_binary()
+    m_p = gmpy2.powmod(cipher, private.dmp1, private.p)
+    m_q = gmpy2.powmod(cipher, private.dmq1, private.q)
+    coefficient = (private.iqmp * (m_p - m_q)) % private.p
+    return int(m_q + coefficient * private.q).to_bytes(256, "big", signed=False)
 
 
 def rsa_pad_inverse(key_aes_encrypted: bytes) -> bytes:
