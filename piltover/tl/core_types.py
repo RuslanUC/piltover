@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import zlib
 from collections.abc import Iterable
 from io import BytesIO
@@ -18,6 +19,7 @@ if TYPE_CHECKING:
 T = TypeVar("T", bound=TLObject)
 # 1MB, same as mtproto.BaseTransport.max_packet_size
 MAX_PACKED_MESSAGE_SIZE = 1024 * 1024
+MAX_CONTAINER_LENGTH = MAX_PACKED_MESSAGE_SIZE // 4
 
 
 class Message[T: TLObject](TLObject):
@@ -36,6 +38,15 @@ class Message[T: TLObject](TLObject):
         msg_id = Long.read(stream)
         seq_no = Int.read(stream)
         length = Int.read(stream)
+
+        cur = stream.seek(0, os.SEEK_CUR)
+        end = stream.seek(os.SEEK_END, 0)
+        stream.seek(cur, os.SEEK_SET)
+        remaining = end - cur
+
+        if length < 0 or length > MAX_PACKED_MESSAGE_SIZE or length > remaining:
+            raise InvalidConstructorException(cls.__tl_id__)
+
         body = TLObject.read(BytesIO(stream.read(length)))
 
         return Message(message_id=msg_id, seq_no=seq_no, obj=body)
@@ -64,6 +75,9 @@ class MsgContainer(TLObject):
     @classmethod
     def deserialize(cls, stream: BytesIO) -> TLObject:
         count = Int.read(stream)
+        if count < 0 or count > MAX_CONTAINER_LENGTH:
+            raise InvalidConstructorException(cls.__tl_id__)
+
         result = []
 
         for _ in range(count):
