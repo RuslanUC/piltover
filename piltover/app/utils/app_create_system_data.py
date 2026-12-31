@@ -441,8 +441,9 @@ async def _create_system_user() -> None:
         "system": True,
     })
 
-    await Username.filter(Q(user=sys_user) | Q(username=APP_CONFIG.system_user_username)).delete()
-    await Username.create(user=sys_user, username=APP_CONFIG.system_user_username)
+    username_norm = APP_CONFIG.system_user_username.lower()
+    await Username.filter(Q(user=sys_user) | Q(username=username_norm)).delete()
+    await Username.create(user=sys_user, username=username_norm, username_display=APP_CONFIG.system_user_username)
 
 
 async def _create_builtin_bots(bots: list[tuple[str, str]]) -> None:
@@ -452,8 +453,9 @@ async def _create_builtin_bots(bots: list[tuple[str, str]]) -> None:
 
     for bot_username, bot_name in bots:
         logger.debug(f"Creating bot \"{bot_name}\" (@{bot_username})...")
+        bot_username_norm = bot_username.lower()
 
-        bot = await User.get_or_none(username__username=bot_username, system=True)
+        bot = await User.get_or_none(username__username=bot_username_norm, system=True)
         if bot is None:
             bot = await User.create(phone_number=None, first_name=bot_name, bot=True, system=True)
         else:
@@ -462,8 +464,8 @@ async def _create_builtin_bots(bots: list[tuple[str, str]]) -> None:
             bot.bot = bot.system = True
             await bot.save(update_fields=["phone_number", "first_name", "bot", "system"])
 
-        await Username.filter(Q(user=bot) | Q(username=bot_username)).delete()
-        await Username.create(user=bot, username=bot_username)
+        await Username.filter(Q(user=bot) | Q(username=bot_username_norm)).delete()
+        await Username.create(user=bot, username=bot_username_norm, username_display=bot_username)
 
 
 async def _create_languages(langs_dir: Path) -> None:

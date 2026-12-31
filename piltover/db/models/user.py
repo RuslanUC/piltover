@@ -198,7 +198,7 @@ class User(Model):
             id=self.id,
             first_name=self.first_name,
             last_name=self.last_name,
-            username=username.username if username is not None else None,
+            username=username.username_display if username is not None else None,
             phone=self.phone_number,
             lang_code=self.lang_code,
             photo=photo,
@@ -237,13 +237,13 @@ class User(Model):
             if fetch_usernames_ids:
                 usernames = dict(cast(
                     list[tuple[int, str]],
-                    await models.Username.filter(user_id__in=fetch_usernames_ids).values_list("user_id", "username")
+                    await models.Username.filter(user_id__in=fetch_usernames_ids).values_list("user_id", "username_display")
                 ))
             else:
                 usernames = {}
             for user in users:
                 if user.username_prefetched:
-                    usernames[user.id] = user.username.username if user.username is not None else None
+                    usernames[user.id] = user.username.username_display if user.username is not None else None
         else:
             usernames = {}
 

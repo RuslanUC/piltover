@@ -96,21 +96,23 @@ class Text(BotInteractionHandler[BotFatherState, BotFatherUserState]):
 
     @staticmethod
     async def _handler_newbot_username(peer: Peer, message: MessageRef, state: BotFatherUserState) -> MessageRef:
-        username = message.content.message
-        if not is_username_valid(username):
+        username = message.content.message.strip()
+        username_normalized = username.lower()
+        if not is_username_valid(username_normalized):
             return await send_bot_message(peer, _bot_username_invalid)
-        if not username.endswith("bot"):
+        if not username_normalized.endswith("bot"):
             return await send_bot_message(peer, _bot_username_ends_bot)
-        if await Username.filter(username=username).exists():
-            return await send_bot_message(peer, _bot_username_taken)
 
         state_data = BotfatherStateNewbot.deserialize(BytesIO(state.data))
 
         async with in_transaction():
+            if await Username.filter(username=username_normalized).exists():
+                return await send_bot_message(peer, _bot_username_taken)
+
             bot_user = await User.create(phone_number=None, first_name=state_data.name, bot=True)
             await State.create(user=bot_user)
             await Peer.create(owner=bot_user, type=PeerType.SELF, user=bot_user)
-            await Username.create(user=bot_user, username=username)
+            await Username.create(user=bot_user, username=username_normalized, username_display=username)
             bot = await Bot.create(owner_id=peer.owner_id, bot=bot_user)
             await BotInfo.create(user=bot_user)
             await state.delete()

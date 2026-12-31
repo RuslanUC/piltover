@@ -962,7 +962,7 @@ async def update_user_name(user: User) -> None:
     )
     target_user_ids.append(user.id)
 
-    username = user.username.username if user.username is not None else None
+    username = user.username.username_display if user.username is not None else None
     await SessionManager.send(UpdatesWithDefaults(
         updates=[
             UpdateUserName(

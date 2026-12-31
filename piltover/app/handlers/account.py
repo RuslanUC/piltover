@@ -68,18 +68,19 @@ DELETION_CANCELLED_FMT, DELETION_CANCELLED_FMT_ENTITIES = FormatableTextWithEnti
 
 @handler.on_request(CheckUsername, ReqHandlerFlags.BOT_NOT_ALLOWED | ReqHandlerFlags.DONT_FETCH_USER)
 async def check_username(request: CheckUsername) -> bool:
-    request.username = request.username.lower()
-    validate_username(request.username)
-    if await Username.filter(username=request.username).exists():
+    username_normalized = request.username.lower()
+    validate_username(username_normalized)
+    if await Username.filter(username=username_normalized).exists():
         raise ErrorRpc(error_code=400, error_message="USERNAME_OCCUPIED")
     return True
 
 
 @handler.on_request(UpdateUsername, ReqHandlerFlags.BOT_NOT_ALLOWED | ReqHandlerFlags.FETCH_USER_WITH_USERNAME)
 async def update_username(request: UpdateUsername, user: User) -> TLUserBase:
-    request.username = request.username.lower().strip()
-    if (not request.username and user.username is None) \
-            or (user.username is not None and cast(Username, user.username).username == request.username):
+    request.username = request.username.strip()
+    username_normalized = request.username.lower()
+    if (not username_normalized and user.username is None) \
+            or (user.username is not None and cast(Username, user.username).username_display == request.username):
         raise ErrorRpc(error_code=400, error_message="USERNAME_NOT_MODIFIED")
 
     if request.username:
@@ -88,39 +89,46 @@ async def update_username(request: UpdateUsername, user: User) -> TLUserBase:
     protection_seconds = APP_CONFIG.username_change_protection_seconds
 
     async with in_transaction():
-        protected = None
-        now = datetime.now(UTC)
-
-        if request.username:
-            if await Username.filter(username__iexact=request.username).exists():
-                raise ErrorRpc(error_code=400, error_message="USERNAME_OCCUPIED")
-
-            if protection_seconds > 0:
-                protected = await ProtectedUsername.select_for_update().get_or_none(username=request.username)
-            if protected is not None \
-                    and protected.removed_at + timedelta(seconds=protection_seconds) > now \
-                    and protected.user_id != user.id:
-                raise ErrorRpc(error_code=400, error_message="USERNAME_OCCUPIED")
-
-        if user.username is None:
-            user._username = await Username.create(user=user, username=request.username)
+        if user.username is not None and user.username.username == username_normalized:
+            user.username.username_display = request.username
+            await user.username.save(update_fields=["username_display"])
         else:
-            username = cast(Username, user.username)
-            if protection_seconds > 0:
-                await ProtectedUsername.update_or_create(username=username.username, defaults={
-                    "user_id": user.id,
-                    "channel_id": None,
-                    "removed_at": now,
-                })
-            if request.username:
-                username.username = request.username
-                await username.save(update_fields=["username"])
-            else:
-                await user.username.delete()
-                user._username = None
+            protected = None
+            now = datetime.now(UTC)
 
-        if protected is not None:
-            await protected.delete()
+            if request.username:
+                if await Username.filter(username=username_normalized).exists():
+                    raise ErrorRpc(error_code=400, error_message="USERNAME_OCCUPIED")
+
+                if protection_seconds > 0:
+                    protected = await ProtectedUsername.select_for_update().get_or_none(username=request.username)
+                if protected is not None \
+                        and protected.removed_at + timedelta(seconds=protection_seconds) > now \
+                        and protected.user_id != user.id:
+                    raise ErrorRpc(error_code=400, error_message="USERNAME_OCCUPIED")
+
+            if user.username is None:
+                user._username = await Username.create(
+                    user=user, username=username_normalized, username_display=request.username,
+                )
+            else:
+                username = cast(Username, user.username)
+                if protection_seconds > 0:
+                    await ProtectedUsername.update_or_create(username=username.username, defaults={
+                        "user_id": user.id,
+                        "channel_id": None,
+                        "removed_at": now,
+                    })
+                if request.username:
+                    username.username = username_normalized
+                    username.username_display = request.username
+                    await username.save(update_fields=["username", "username_display"])
+                else:
+                    await user.username.delete()
+                    user._username = None
+
+            if protected is not None:
+                await protected.delete()
 
         user.version += 1
         await user.save(update_fields=["version"])

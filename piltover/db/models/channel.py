@@ -138,7 +138,7 @@ class Channel(ChatBase):
                     str | None,
                     cast(
                         object,
-                        await models.Username.filter(channel_id=channel_id).first().values_list("username", flat=True)
+                        await models.Username.filter(channel_id=channel_id).first().values_list("username_display", flat=True)
                     )
                 )
             }
@@ -146,7 +146,7 @@ class Channel(ChatBase):
             # TODO: dont fetch usernames if already prefetched
             usernames = dict(cast(
                 list[tuple[int, str]],
-                await models.Username.filter(channel_id__in=channel_ids).values_list("channel_id", "username")
+                await models.Username.filter(channel_id__in=channel_ids).values_list("channel_id", "username_display")
             ))
         if not channel_ids:
             photos = {}

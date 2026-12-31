@@ -12,6 +12,7 @@ def NullableOneToOne(to: str, related_name: str) -> OneToOneNullableRelation:
 class Username(Model):
     id: int = fields.BigIntField(primary_key=True)
     username: str = fields.CharField(max_length=64, unique=True)
+    username_display: str = fields.CharField(max_length=64)
     user: models.User | None = NullableOneToOne("models.User", related_name="username")
     channel: models.Channel | None = NullableOneToOne("models.Channel", related_name="username")
 

@@ -66,7 +66,7 @@ async def _extract_mentions_from_message(entities: list[dict], text: str, author
         if tl_id == MessageEntityMention.tlid():
             offset = entity["offset"]
             length = entity["length"]
-            mentioned_usernames.add(text[offset + 1:offset + length])
+            mentioned_usernames.add(text[offset + 1:offset + length].lower())
         elif tl_id == MessageEntityMentionName.tlid():
             mentioned_user_ids.add(entity["user_id"])
 
@@ -1846,8 +1846,8 @@ async def start_bot(request: StartBot, user_id: int):
 
     message_text = "/start"
     if chat_peer.type in (PeerType.CHAT, PeerType.CHANNEL):
-        username = await Username.get(user_id=bot_peer.user_id).only("username")
-        message_text += f"@{username.username}"
+        username = await Username.get(user_id=bot_peer.user_id).only("username_display")
+        message_text += f"@{username.username_display}"
     message_text += f" {request.start_param}"
 
     is_anonymous, post_signature = _make_supergroup_anonymous_maybe(chat_peer, participant)

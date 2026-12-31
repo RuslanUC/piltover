@@ -190,7 +190,7 @@ class Update(Model):
                     first_name=target.first_name,
                     last_name=target.last_name or "",
                     usernames=[
-                        Username(editable=True, active=True, username=target.username.username)
+                        Username(editable=True, active=True, username=target.username.username_display)
                     ] if target.username else [],
                 )
 

@@ -73,7 +73,8 @@ async def _create_bots(owner_id, count: int, username_prefix: str = "") -> list[
 
     for bot_user in await User.filter(bot=True, first_name__startswith="Bot #"):
         num = int(bot_user.first_name.replace("Bot #", ""))
-        usernames_to_create.append(Username(user=bot_user, username=f"{username_prefix}test_{num}_bot"))
+        username = f"{username_prefix}test_{num}_bot"
+        usernames_to_create.append(Username(user=bot_user, username=username.lower(), username_display=username))
         bots_to_create.append(Bot(owner_id=owner_id, bot=bot_user))
         states_to_create.append(State(user=bot_user))
         peers_to_create.append(Peer(owner=bot_user, type=PeerType.SELF, user=bot_user))

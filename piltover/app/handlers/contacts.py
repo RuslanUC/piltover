@@ -81,7 +81,7 @@ async def _format_resolved_peer_by_phone(user_id: int, resolved: User) -> Resolv
 @handler.on_request(ResolveUsername_133, ReqHandlerFlags.DONT_FETCH_USER)
 @handler.on_request(ResolveUsername, ReqHandlerFlags.DONT_FETCH_USER)
 async def resolve_username(request: ResolveUsername, user_id: int) -> ResolvedPeer:
-    resolved_username = await Username.get_or_none(username=request.username).select_related("user", "channel")
+    resolved_username = await Username.get_or_none(username=request.username.lower()).select_related("user", "channel")
     if resolved_username is None:
         raise ErrorRpc(error_code=400, error_message="USERNAME_NOT_OCCUPIED")
 

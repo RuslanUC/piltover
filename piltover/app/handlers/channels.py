@@ -57,9 +57,9 @@ handler = MessageHandler("channels")
 
 @handler.on_request(CheckUsername, ReqHandlerFlags.BOT_NOT_ALLOWED)
 async def check_username(request: CheckUsername) -> bool:
-    request.username = request.username.lower()
-    validate_username(request.username)
-    if await Username.filter(username=request.username).exists():
+    username_normalized = request.username.lower()
+    validate_username(username_normalized)
+    if await Username.filter(username=username_normalized).exists():
         raise ErrorRpc(error_code=400, error_message="USERNAME_OCCUPIED")
     return True
 
@@ -77,10 +77,11 @@ async def update_username(request: UpdateUsername, user_id: int) -> bool:
     if participant is None or not channel.admin_has_permission(participant, ChatAdminRights.CHANGE_INFO):
         raise ErrorRpc(error_code=403, error_message="CHAT_ADMIN_REQUIRED")
 
-    request.username = request.username.lower().strip()
+    request.username = request.username.strip()
+    username_normalized = request.username.lower()
     current_username = cast(Username | None, channel.username)
     if (not request.username and current_username is None) \
-            or (current_username is not None and current_username.username == request.username):
+            or (current_username is not None and current_username.username_display == request.username):
         raise ErrorRpc(error_code=400, error_message="USERNAME_NOT_MODIFIED")
 
     if request.username:
@@ -92,41 +93,50 @@ async def update_username(request: UpdateUsername, user_id: int) -> bool:
         protected = None
         now = datetime.now(UTC)
 
-        if request.username:
-            if await Username.filter(username__iexact=request.username).exists():
-                raise ErrorRpc(error_code=400, error_message="USERNAME_OCCUPIED")
-
-            if protection_seconds > 0:
-                protected = await ProtectedUsername.select_for_update().get_or_none(username=request.username)
-            if protected is not None \
-                    and protected.removed_at + timedelta(seconds=protection_seconds) > now \
-                    and protected.user_id != user_id \
-                    and protected.channel_id != channel.id:
-                raise ErrorRpc(error_code=400, error_message="USERNAME_OCCUPIED")
-
-        old_username = ""
-        new_username = request.username
-
-        if current_username is not None:
-            old_username = current_username.username
-            if protection_seconds > 0:
-                await ProtectedUsername.update_or_create(username=old_username, defaults={
-                    "user_id": None,
-                    "channel_id": channel.id,
-                    "removed_at": now,
-                })
-            if not request.username:
-                await current_username.delete()
-                await UserPersonalChannel.filter(channel=channel).delete()
-                channel._username = None
-            else:
-                current_username.username = request.username
-                await current_username.save(update_fields=["username"])
+        if current_username is not None and current_username.username == username_normalized:
+            old_username = current_username.username_display
+            current_username.username_display = request.username
+            await current_username.save(update_fields=["username_display"])
+            new_username = request.username
         else:
-            channel._username = await Username.create(channel=channel, username=request.username)
+            if request.username:
+                if await Username.filter(username=username_normalized).exists():
+                    raise ErrorRpc(error_code=400, error_message="USERNAME_OCCUPIED")
 
-        if protected is not None:
-            await protected.delete()
+                if protection_seconds > 0:
+                    protected = await ProtectedUsername.select_for_update().get_or_none(username=username_normalized)
+                if protected is not None \
+                        and protected.removed_at + timedelta(seconds=protection_seconds) > now \
+                        and protected.user_id != user_id \
+                        and protected.channel_id != channel.id:
+                    raise ErrorRpc(error_code=400, error_message="USERNAME_OCCUPIED")
+
+            old_username = ""
+            new_username = request.username
+
+            if current_username is not None:
+                old_username = current_username.username_display
+                if protection_seconds > 0:
+                    await ProtectedUsername.update_or_create(username=current_username.username, defaults={
+                        "user_id": None,
+                        "channel_id": channel.id,
+                        "removed_at": now,
+                    })
+                if not request.username:
+                    await current_username.delete()
+                    await UserPersonalChannel.filter(channel=channel).delete()
+                    channel._username = None
+                else:
+                    current_username.username = username_normalized
+                    current_username.username_display = request.username
+                    await current_username.save(update_fields=["username", "username_display"])
+            else:
+                channel._username = await Username.create(
+                    channel=channel, username=username_normalized, username_display=request.username,
+                )
+
+            if protected is not None:
+                await protected.delete()
 
         await AdminLogEntry.create(
             channel=channel,
@@ -825,7 +835,7 @@ async def get_participants(request: GetParticipants, user_id: int) -> ChannelPar
         if filt.q:
             query = query.filter(Q(
                 user__first_name__icontains=filt.q,
-                user__username__username__icontains=filt.q,
+                user__username__username__contains=filt.q.lower(),
                 join_type=Q.OR,
             ))
         query = query.order_by("user_id")
