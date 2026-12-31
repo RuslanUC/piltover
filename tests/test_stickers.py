@@ -127,13 +127,14 @@ async def test_create_stickerset_name_occupied(exit_stack: AsyncExitStack) -> No
     ))
     assert isinstance(stickerset, MessagesStickerSet)
 
-    with pytest.raises(PackShortNameOccupied):
-        await client.invoke(CreateStickerSet(
-            user_id=InputUserSelf(),
-            title="Test stickerset",
-            short_name="test_stickerset_idk",
-            stickers=[sticker],
-        ))
+    for occupied_name in ("test_stickerset_idk", "TEST_STICKERSET_IDK"):
+        with pytest.raises(PackShortNameOccupied):
+            await client.invoke(CreateStickerSet(
+                user_id=InputUserSelf(),
+                title="Test stickerset",
+                short_name=occupied_name,
+                stickers=[sticker],
+            ))
 
 
 @pytest.mark.asyncio
@@ -501,3 +502,22 @@ async def test_change_sticker_position(client_with_auth: ClientFactory) -> None:
 
     stickerset = await client.invoke(ChangeStickerPosition(sticker=input_doc(documents[0]), position=1))
     assert document_order(stickerset) == [second_id, first_id, third_id]
+
+
+@pytest.mark.asyncio
+async def test_create_stickerset_short_name_normalized(client_with_auth: ClientFactory) -> None:
+    client = await client_with_auth(run=True)
+
+    sticker = await _make_input_stickerset_item(client, client.make_image(512, PHOTO_COLOR, "sticker.png"), "👍")
+    stickerset: MessagesStickerSet = await client.invoke(CreateStickerSet(
+        user_id=InputUserSelf(),
+        title="Test stickerset",
+        short_name="Test_Stickerset_Idk",
+        stickers=[sticker],
+    ))
+    assert cast(StickerSet, stickerset.set).short_name == "test_stickerset_idk"
+
+    fetched: MessagesStickerSet = await client.invoke(GetStickerSet(
+        stickerset=InputStickerSetShortName(short_name="TEST_STICKERSET_IDK"), hash=0,
+    ))
+    assert cast(StickerSet, fetched.set).short_name == "test_stickerset_idk"

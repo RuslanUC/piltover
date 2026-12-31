@@ -62,7 +62,7 @@ async def check_stickerset_short_name(request: CheckShortName, prefix: str = "")
             or "__" in short_name:
         raise ErrorRpc(error_code=400, error_message=f"{prefix}SHORT_NAME_INVALID")
 
-    if await Stickerset.filter(short_name=request.short_name).exists():
+    if await Stickerset.filter(short_name=short_name).exists():
         raise ErrorRpc(error_code=400, error_message=f"{prefix}SHORT_NAME_OCCUPIED")
 
     return True
@@ -367,6 +367,8 @@ async def create_sticker_set(request: CreateStickerSet, user_id: int) -> Message
     if not request.title or len(request.title) > 64:
         raise ErrorRpc(error_code=400, error_message="PACK_TITLE_INVALID")
 
+    short_name = request.short_name.lower()
+
     owner_id = user_id
     managed_by_bot_id = None
 
@@ -374,7 +376,7 @@ async def create_sticker_set(request: CreateStickerSet, user_id: int) -> Message
         "id", "bot", "username__id", "username__username"
     )
     if user.bot:
-        if user.username is None or not request.short_name.endswith(f"_by_{user.username.username}"):
+        if user.username is None or not short_name.endswith(f"_by_{user.username.username}"):
             raise ErrorRpc(error_code=400, error_message="PACK_SHORT_NAME_INVALID")
 
         peer_type, peer_target_id = Peer.type_and_id_from_input_raise(user_id, request.user_id)
@@ -383,7 +385,7 @@ async def create_sticker_set(request: CreateStickerSet, user_id: int) -> Message
         owner_id = peer_target_id
         managed_by_bot_id = user_id
 
-    await check_stickerset_short_name(CheckShortName(short_name=request.short_name), "PACK_")
+    await check_stickerset_short_name(CheckShortName(short_name=short_name), "PACK_")
 
     if not request.stickers:
         raise ErrorRpc(error_code=400, error_message="STICKERS_EMPTY")
@@ -398,7 +400,7 @@ async def create_sticker_set(request: CreateStickerSet, user_id: int) -> Message
 
     stickerset = await Stickerset.create(
         title=request.title,
-        short_name=request.short_name,
+        short_name=short_name,
         type=set_type,
         emoji=request.emojis,
         owner=None,
@@ -831,7 +833,7 @@ async def toggle_sticker_sets(request: ToggleStickerSets, user_id: int) -> bool:
         if isinstance(input_set, InputStickerSetID):
             sets_q |= Q(set_id=input_set.id, set__access_hash=input_set.access_hash, set__deleted=False)
         if isinstance(input_set, InputStickerSetShortName):
-            sets_q |= Q(set__short_name=input_set.short_name, set__deleted=False)
+            sets_q |= Q(set__short_name=input_set.short_name.lower(), set__deleted=False)
 
         # TODO: support other InputStickerSet* constructors
 

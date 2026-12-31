@@ -81,7 +81,7 @@ class Stickerset(Model):
                 f"{prefix}id": input_set.id, f"{prefix}deleted": False,
             })
         if isinstance(input_set, InputStickerSetShortName):
-            return Q(**{f"{prefix}short_name": input_set.short_name, f"{prefix}deleted": False})
+            return Q(**{f"{prefix}short_name": input_set.short_name.lower(), f"{prefix}deleted": False})
         if isinstance(input_set, InputStickerSetDice):
             if input_set.emoticon not in EMOTICON_TO_DICE_ENUM:
                 logger.warning(

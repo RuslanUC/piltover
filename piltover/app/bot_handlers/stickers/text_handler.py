@@ -590,7 +590,7 @@ class Text(BotInteractionHandler[StickersBotState, StickersBotUserState]):
 
     @classmethod
     async def _newpack_short_name(cls, peer: Peer, message: MessageRef, state: StickersBotUserState) -> MessageRef:
-        short_name = message.content.message.strip()
+        short_name = message.content.message.strip().lower()
         if (ret := await cls._validate_pack_short_name(peer, short_name)) is not None:
             return ret
 
@@ -602,7 +602,7 @@ class Text(BotInteractionHandler[StickersBotState, StickersBotUserState]):
 
     @classmethod
     async def _newemojipack_short_name(cls, peer: Peer, message: MessageRef, state: StickersBotUserState) -> MessageRef:
-        short_name = message.content.message.strip()
+        short_name = message.content.message.strip().lower()
         if (ret := await cls._validate_pack_short_name(peer, short_name)) is not None:
             return ret
 
@@ -614,7 +614,7 @@ class Text(BotInteractionHandler[StickersBotState, StickersBotUserState]):
 
     @classmethod
     async def _newvideo_short_name(cls, peer: Peer, message: MessageRef, state: StickersBotUserState) -> MessageRef:
-        short_name = message.content.message.strip()
+        short_name = message.content.message.strip().lower()
         if (ret := await cls._validate_pack_short_name(peer, short_name)) is not None:
             return ret
 
@@ -626,7 +626,7 @@ class Text(BotInteractionHandler[StickersBotState, StickersBotUserState]):
 
     @classmethod
     async def _addsticker_pack(cls, peer: Peer, message: MessageRef, state: StickersBotUserState) -> MessageRef:
-        sel_short_name = message.content.message.strip()
+        sel_short_name = message.content.message.strip().lower()
         if not sel_short_name:
             return await _invalid_set_selected(peer, False)
 
@@ -658,7 +658,7 @@ class Text(BotInteractionHandler[StickersBotState, StickersBotUserState]):
         if media:
             return await _invalid_set_selected(peer, False)
 
-        sel_short_name = content.message.strip()
+        sel_short_name = content.message.strip().lower()
         if not sel_short_name:
             return await _invalid_set_selected(peer, False)
 
@@ -674,7 +674,7 @@ class Text(BotInteractionHandler[StickersBotState, StickersBotUserState]):
 
     @classmethod
     async def _delpack_pack(cls, peer: Peer, message: MessageRef, state: StickersBotUserState) -> MessageRef:
-        sel_short_name = message.content.message.strip()
+        sel_short_name = message.content.message.strip().lower()
         if not sel_short_name:
             return await _invalid_set_selected(peer, None)
 
@@ -691,7 +691,7 @@ class Text(BotInteractionHandler[StickersBotState, StickersBotUserState]):
 
     @classmethod
     async def _renamepack_pack(cls, peer: Peer, message: MessageRef, state: StickersBotUserState) -> MessageRef:
-        sel_short_name = message.content.message.strip()
+        sel_short_name = message.content.message.strip().lower()
         if not sel_short_name:
             return await _invalid_set_selected(peer, None)
 
@@ -724,7 +724,7 @@ class Text(BotInteractionHandler[StickersBotState, StickersBotUserState]):
         if media:
             return await _invalid_set_selected(peer, False)
 
-        sel_short_name = content.message.strip()
+        sel_short_name = content.message.strip().lower()
         if not sel_short_name:
             return await _invalid_set_selected(peer, False)
 
@@ -740,7 +740,7 @@ class Text(BotInteractionHandler[StickersBotState, StickersBotUserState]):
 
     @classmethod
     async def _addemoji_pack(cls, peer: Peer, message: MessageRef, state: StickersBotUserState) -> MessageRef:
-        sel_short_name = message.content.message.strip()
+        sel_short_name = message.content.message.strip().lower()
         if not sel_short_name:
             return await _invalid_set_selected(peer, True)
 
