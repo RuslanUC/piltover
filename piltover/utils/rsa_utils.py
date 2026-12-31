@@ -32,7 +32,6 @@ def rsa_decrypt(data: bytes, public_key: RSAPublicKey, private_key: RSAPrivateKe
     public = public_key.public_numbers()
 
     cipher = int.from_bytes(data, "big", signed=False) % public.n
-    gmpy2.from_binary()
     m_p = gmpy2.powmod(cipher, private.dmp1, private.p)
     m_q = gmpy2.powmod(cipher, private.dmq1, private.q)
     coefficient = (private.iqmp * (m_p - m_q)) % private.p
