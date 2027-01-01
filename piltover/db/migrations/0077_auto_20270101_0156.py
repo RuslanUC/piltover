@@ -12,6 +12,12 @@ class Migration(migrations.Migration):
         ops.AddField(
             model_name='Username',
             name='username_display',
+            field=fields.CharField(max_length=64, null=True),
+        ),
+        ops.RunSQL('UPDATE username SET username_display = username'),
+        ops.AlterField(
+            model_name='Username',
+            name='username_display',
             field=fields.CharField(max_length=64),
         ),
     ]

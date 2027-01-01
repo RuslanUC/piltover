@@ -1070,4 +1070,14 @@ async def test_forward_from_channel_after_username_removed(
     await client2.forward_messages("me", channel.id, message.id)
 
 
+@pytest.mark.asyncio
+async def test_change_channel_username_mixed_case(channel_with_clients: ChannelWithClientsFactory) -> None:
+    channel, (client,) = await channel_with_clients(clients_run=True, resolve_channel=True)
+
+    assert await client.set_chat_username(channel.id, "Test_Channel")
+    await client.expect_update(UpdateChannel)
+    channel = await client.get_chat(channel.id)
+    assert channel.username == "Test_Channel"
+
+
 # TODO: add tests for restricting chat members (including restricting before join)

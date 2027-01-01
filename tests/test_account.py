@@ -20,7 +20,7 @@ from pyrogram.raw.functions.account import CheckUsername, SetAccountTTL, GetAcco
 from pyrogram.raw.functions.help import GetConfig
 from pyrogram.raw.functions.users import GetFullUser
 from pyrogram.raw.types import UpdateUserName, UpdateUser, AccountDaysTTL, CodeSettings, UpdateNewMessage, \
-    UpdatesTooLong, InputChannelEmpty, WallPaperSettings, WallPaper, InputWallPaper
+    UpdatesTooLong, InputChannelEmpty, WallPaperSettings, WallPaper, InputWallPaper, InputUserSelf
 from pyrogram.raw.types.auth import SentCode as TLSentCode
 from pyrogram.utils import compute_password_check, get_channel_id
 
@@ -744,3 +744,21 @@ async def test_delete_account_frees_username(client_fake: ClientFactorySync) -> 
         assert await client2.invoke(CheckUsername(username=second_username))
         with pytest.raises(UsernameNotOccupied):
             await client2.get_users(second_username)
+
+
+@pytest.mark.asyncio
+async def test_change_username_mixed_case(client_with_auth: ClientFactory) -> None:
+    client1: TestClient = await client_with_auth(run=True)
+    client2: TestClient = await client_with_auth(run=True)
+
+    async with client1.expect_updates_m(UpdateUserName):
+        assert await client1.set_username("Test_Username")
+
+    me = await client1.get_me()
+    assert me.username == "Test_Username"
+
+    user = await client2.get_users("TEST_USERNAME")
+    assert user.id == me.id
+
+    with pytest.raises(UsernameOccupied):
+        await client2.invoke(CheckUsername(username="tEsT_UsErNaMe"))

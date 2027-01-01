@@ -43,7 +43,7 @@ async def get_full_user(request: GetFullUser, user_id: int) -> UserFull:
         "user__accent_color_id",
         "user__profile_color_id",
 
-        "user__username__username",
+        "user__username__username_display",
 
         "user__background_emojis__accent_emoji_id",
         "user__background_emojis__profile_emoji_id",

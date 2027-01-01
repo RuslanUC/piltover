@@ -93,7 +93,7 @@ async def botfather_callback_query_handler(peer: Peer, message: MessageRef, data
 
         bot_info = await User.get_or_none(
             id=bot_id, bot_bot__owner_id=peer.owner_id
-        ).select_related("username").values_list("first_name", "username__username")
+        ).select_related("username").values_list("first_name", "username__username_display")
         if bot_info is None:
             return None
 
@@ -153,7 +153,7 @@ async def botfather_callback_query_handler(peer: Peer, message: MessageRef, data
         bot_info = await Bot.get_or_none(
             bot_id=bot_id, owner_id=peer.owner_id
         ).select_related("bot", "bot__username").values_list(
-            "token_nonce", "bot__first_name", "bot__username__username",
+            "token_nonce", "bot__first_name", "bot__username__username_display",
         )
         if bot_info is None:
             return None
@@ -194,7 +194,7 @@ async def botfather_callback_query_handler(peer: Peer, message: MessageRef, data
         await bot_q.update(token_nonce=bot_gen_token())
 
         bot_info = await bot_q.get_or_none().select_related("bot", "bot__username").values_list(
-            "token_nonce", "bot__first_name", "bot__username__username",
+            "token_nonce", "bot__first_name", "bot__username__username_display",
         )
         if bot_info is None:
             return None
@@ -226,7 +226,7 @@ async def botfather_callback_query_handler(peer: Peer, message: MessageRef, data
 
         bot_info = await User.get_or_none(
             id=bot_id, bot_bot__owner_id=peer.owner_id,
-        ).select_related("username").values_list("first_name", "about", "username__username")
+        ).select_related("username").values_list("first_name", "about", "username__username_display")
         if bot_info is None:
             return None
 

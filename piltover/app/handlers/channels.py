@@ -85,7 +85,7 @@ async def update_username(request: UpdateUsername, user_id: int) -> bool:
         raise ErrorRpc(error_code=400, error_message="USERNAME_NOT_MODIFIED")
 
     if request.username:
-        validate_username(request.username)
+        validate_username(username_normalized)
 
     protection_seconds = APP_CONFIG.username_change_protection_seconds
 

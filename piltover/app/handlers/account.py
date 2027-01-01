@@ -84,7 +84,7 @@ async def update_username(request: UpdateUsername, user: User) -> TLUserBase:
         raise ErrorRpc(error_code=400, error_message="USERNAME_NOT_MODIFIED")
 
     if request.username:
-        validate_username(request.username)
+        validate_username(username_normalized)
 
     protection_seconds = APP_CONFIG.username_change_protection_seconds
 
@@ -101,7 +101,7 @@ async def update_username(request: UpdateUsername, user: User) -> TLUserBase:
                     raise ErrorRpc(error_code=400, error_message="USERNAME_OCCUPIED")
 
                 if protection_seconds > 0:
-                    protected = await ProtectedUsername.select_for_update().get_or_none(username=request.username)
+                    protected = await ProtectedUsername.select_for_update().get_or_none(username=username_normalized)
                 if protected is not None \
                         and protected.removed_at + timedelta(seconds=protection_seconds) > now \
                         and protected.user_id != user.id:
