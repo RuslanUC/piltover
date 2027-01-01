@@ -776,11 +776,11 @@ async def edit_message(request: EditMessage | EditMessage_133, user: User):
     else:
         raise Unreachable
 
-    refs = await MessageRef.filter(peers_q, content_id=content.id).select_related(*MessageRef.PREFETCH_FIELDS)
-    messages = {
-        ref.peer: ref
-        for ref in refs
-    }
+    refs = await MessageRef.filter(peers_q, content_id=content.id).select_related("peer")
+    messages = {}
+    for ref in refs:
+        ref.content = content
+        messages[ref.peer] = ref
 
     if content.scheduled_date is not None:
         if len(messages) != 1:
