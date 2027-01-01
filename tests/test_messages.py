@@ -2034,3 +2034,35 @@ async def test_search_global_limit(client_with_auth: ClientFactory) -> None:
 
     messages: Messages = await client.invoke(search(limit=15))
     assert len(messages.messages) == 15
+
+
+@pytest.mark.asyncio
+async def test_message_poll_revote() -> None:
+    async with TestClient(phone_number="123456789") as client:
+        message = await client.send_poll("me", "test poll", ["answer 1", "answer 2", "answer 3"])
+
+        poll = await client.vote_poll("me", message.id, 0)
+        assert poll.total_voter_count == 1
+        assert [option.voter_count for option in poll.options] == [1, 0, 0]
+
+        poll = await client.vote_poll("me", message.id, 1)
+        assert poll.total_voter_count == 1
+        assert [option.voter_count for option in poll.options] == [0, 1, 0]
+
+        poll = await client.vote_poll("me", message.id, 1)
+        assert poll.total_voter_count == 1
+        assert [option.voter_count for option in poll.options] == [0, 1, 0]
+
+
+@pytest.mark.asyncio
+async def test_message_poll_multiple_choice_revote() -> None:
+    async with TestClient(phone_number="123456789") as client:
+        message = await client.send_poll(
+            "me", "test poll", ["answer 1", "answer 2", "answer 3"], allows_multiple_answers=True,
+        )
+
+        poll = await client.vote_poll("me", message.id, [0, 1])
+        assert [option.voter_count for option in poll.options] == [1, 1, 0]
+
+        poll = await client.vote_poll("me", message.id, [1, 2])
+        assert [option.voter_count for option in poll.options] == [0, 1, 1]

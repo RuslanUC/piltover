@@ -1,6 +1,7 @@
 import base64
 
 from tortoise.expressions import Q
+from tortoise.transactions import in_transaction
 
 import piltover.app.utils.updates_manager as upd
 from piltover.db.enums import PeerType
@@ -124,17 +125,25 @@ async def send_vote(request: SendVote, user_id: int) -> Updates:
 
     options = {answer.option: answer async for answer in PollAnswer.filter(poll=message.content.media.poll)}
 
-    votes_to_create = []
+    selected: dict[bytes, PollAnswer] = {}
     for option in request.options:
         if option not in options:
             raise ErrorRpc(error_code=400, error_message="OPTION_INVALID")
-        if option in votes_to_create:
-            continue
-        votes_to_create.append(PollVote(user_id=user_id, answer=options[option], hidden=peer.type is PeerType.CHANNEL))
+        selected[option] = options[option]
 
-    await PollVote.bulk_create(votes_to_create)
-    # TODO: increment atomically
-    message.content.media.poll.version += 1
-    await message.content.media.poll.save(update_fields=["version"])
+    async with in_transaction():
+        all_ids = {answer.id for answer in options.values()}
+        selected_ids = {answer.id for answer in selected.values()}
+        not_selected = all_ids - selected_ids
+        if not_selected:
+            await PollVote.filter(user_id=user_id, answer_id__in=not_selected).delete()
+        if selected_ids:
+            await PollVote.bulk_create([
+                PollVote(user_id=user_id, answer_id=answer_id, hidden=peer.type is PeerType.CHANNEL)
+                for answer_id in selected_ids
+            ], ignore_conflicts=True)
+        # TODO: increment atomically
+        message.content.media.poll.version += 1
+        await message.content.media.poll.save(update_fields=["version"])
 
     return await upd.update_message_poll(message.content.media.poll, user_id)
