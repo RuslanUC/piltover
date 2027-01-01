@@ -59,13 +59,13 @@ class Client:
         self.peername: tuple[str, int] = writer.get_extra_info("peername")
 
         self.gen_auth_data: GenAuthData | None = None
-        self.empty_session = Session(0, AuthData(0, b"", 0))
+        self.empty_session = Session(0, AuthData(0, b"", 0, 0))
 
         self.disconnect_timeout = asyncio.timeout(None)
         self.write_lock = asyncio.Lock()
 
         self.active_sessions = LRU(4, callback=self._session_evicted)
-        self.active_keys = cast("LRU[int, bytes]", LRU(8))
+        self.active_keys = cast("LRU[int, AuthData]", LRU(8))
 
         self.message_available = Event()
         self.loop = asyncio.get_running_loop()
@@ -225,19 +225,23 @@ class Client:
         packet = await self.read_packet()
 
         if isinstance(packet, EncryptedMessagePacket):
-            auth_data = None
-            if packet.auth_key_id in self.active_keys:
-                auth_key = self.active_keys[packet.auth_key_id]
-            else:
-                auth_data = await self._get_auth_data(packet.auth_key_id)
-                self.active_keys[packet.auth_key_id] = auth_key = cast(bytes, auth_data.auth_key)
+            auth_data = self.active_keys.get(packet.auth_key_id)
+            if auth_data is not None and auth_data.is_expired:
+                logger.info(
+                    "Client {peername} sent expired temp auth_key_id {auth_key_id}",
+                    peername=self.peername, auth_key_id=packet.auth_key_id,
+                )
+                del self.active_keys[packet.auth_key_id]
+                auth_data = None
 
-            decrypted = await self.decrypt(packet, auth_key)
+            if auth_data is None:
+                auth_data = await self._get_auth_data(packet.auth_key_id)
+                self.active_keys[packet.auth_key_id] = auth_data
+
+            decrypted = await self.decrypt(packet, auth_data.auth_key)
 
             session = self._get_cached_session(packet.auth_key_id, decrypted.session_id)
             if session is None:
-                if auth_data is None:
-                    auth_data = await self._get_auth_data(packet.auth_key_id)
                 session, _ = self._get_session(decrypted.session_id, auth_data)
                 session.update_salts_maybe(self.server.salt_key)
 

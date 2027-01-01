@@ -13,6 +13,7 @@ import tgcrypto
 from loguru import logger
 
 from piltover.auth_data import GenAuthData
+from piltover.config import APP_CONFIG
 from piltover.db.models import TempAuthKey, AuthKey
 from piltover.exceptions import Disconnection
 from piltover.tl import MsgsAck, ReqPqMulti, ReqPq, ReqDHParams, SetClientDHParams, ResPQ, PQInnerData, PQInnerDataDc, \
@@ -108,7 +109,9 @@ def _req_dh_params_sync(client: Client, req_dh_params: ReqDHParams) -> tuple[int
         raise Disconnection(404)
 
     auth_data.is_temp = isinstance(p_q_inner_data, (PQInnerDataTemp, PQInnerDataTempDc))
-    auth_data.expires_in = max(cast(PQInnerDataTemp, p_q_inner_data).expires_in, 86400) if auth_data.is_temp else 0
+    if auth_data.is_temp:
+        expires_in_seconds = cast(PQInnerDataTemp, p_q_inner_data).expires_in
+        auth_data.expires_in = max(60 * 5, min(expires_in_seconds, APP_CONFIG.temp_auth_key_max_expire_seconds))
 
     auth_data.new_nonce = new_nonce = Int256.write(p_q_inner_data.new_nonce)
     # TODO: set server_nonce to server salt somehow

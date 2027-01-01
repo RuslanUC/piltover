@@ -55,6 +55,7 @@ class _AppConfig(BaseModel):
     max_bots_per_user: int = 24
     username_change_protection_seconds: int = 1800
     dangerous_print_auth_codes: bool = False
+    temp_auth_key_max_expire_seconds: int = 86400
 
     gifs: _Gifs | None = None
 

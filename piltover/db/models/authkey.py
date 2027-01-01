@@ -27,12 +27,11 @@ class AuthKey(Model):
             return AuthData(
                 auth_key_id=key.id,
                 auth_key=key.auth_key,
-                perm_auth_key_id=key.id
+                perm_auth_key_id=key.id,
+                expires_at=None,
             )
 
-        temp_key = await TempAuthKey.get_or_none(
-            id=key_id, expires_at__gt=int(time()),
-        ).only("id", "auth_key", "perm_key_id")
+        temp_key = await TempAuthKey.get_or_none(id=key_id, expires_at__gt=int(time()))
         if temp_key is None:
             return None
 
@@ -40,6 +39,7 @@ class AuthKey(Model):
             auth_key_id=temp_key.id,
             auth_key=temp_key.auth_key,
             perm_auth_key_id=temp_key.perm_key_id,
+            expires_at=temp_key.expires_at,
         )
 
 

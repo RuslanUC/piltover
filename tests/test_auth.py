@@ -1,6 +1,8 @@
+import asyncio
 import hashlib
-from contextlib import AsyncExitStack
+from contextlib import AsyncExitStack, suppress
 from os import urandom
+from time import time
 from types import SimpleNamespace
 from typing import cast
 
@@ -11,6 +13,7 @@ from mtproto import ConnectionRole
 from mtproto.transport.packets import DecryptedMessagePacket
 from pyrogram.errors import SessionPasswordNeeded
 from pyrogram.raw.core import Message, TLObject
+from pyrogram.raw.functions import Ping
 from pyrogram.raw.functions.auth import BindTempAuthKey, ExportLoginToken, AcceptLoginToken
 from pyrogram.raw.functions.help import GetCountriesList
 from pyrogram.raw.types import BindAuthKeyInner, UpdateLoginToken
@@ -365,3 +368,35 @@ async def test_signin_consumes_code() -> None:
     code = await SentCode.filter(phone_number="123456789").order_by("-id").first()
     assert code is not None
     assert code.used
+
+
+@pytest.mark.real_auth
+@pytest.mark.real_key_gen
+@pytest.mark.asyncio
+async def test_temp_auth_key_expires_on_active_connection() -> None:
+    auth_key_temp = await _create_temp_auth_key()
+    temp_auth_key_id = Long.read_bytes(hashlib.sha1(auth_key_temp).digest()[-8:])
+
+    perm_client = TestClient(phone_number="123456789")
+    temp_client = TestClient(phone_number="123456789")
+
+    async with perm_client:
+        user_me = await perm_client.get_me()
+
+    perm_auth_key = await perm_client.storage.auth_key()
+
+    await _bind_temp_auth_key(temp_client, auth_key_temp, perm_auth_key)
+    await temp_client.storage.user_id(user_me.id)
+
+    await TempAuthKey.filter(id=temp_auth_key_id).update(expires_at=int(time()) + 3)
+
+    with pytest.raises(TransportError, check=lambda exc: exc.code == 404):
+        async with temp_client:
+            user_me_test = await temp_client.get_me()
+            assert user_me_test.id == user_me.id
+            await temp_client.invoke(Ping(ping_id=0))
+
+            await asyncio.sleep(3)
+
+            with suppress(OSError, TransportError):
+                await temp_client.invoke(Ping(ping_id=1), timeout=1, retries=1)
