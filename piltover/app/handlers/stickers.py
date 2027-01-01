@@ -627,7 +627,7 @@ async def get_stickerset(request: GetStickerSet, user_id: int) -> MessagesSticke
     if stickerset is None:
         raise ErrorRpc(error_code=406, error_message="STICKERSET_INVALID")
 
-    if request.hash == stickerset.hash:
+    if request.hash != 0 and request.hash == stickerset.hash:
         return StickerSetNotModified()
 
     return await stickerset.to_tl_messages(user_id)
